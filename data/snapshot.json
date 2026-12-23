@@ -1,9 +1,9 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-23T15:50:00Z",
-    "updatedAtCst": "2026-12-23 23:50 CST",
+    "updatedAtUtc": "2026-12-23T16:02:07Z",
+    "updatedAtCst": "2026-12-24 00:02 CST",
     "generator": "scripts/update_data.py",
-    "successSources": 0,
+    "successSources": 4,
     "totalSources": 6
   },
   "peaks": {
@@ -20,17 +20,17 @@
     "goldStock": "normal",
     "yieldCurve": "normal",
     "recession": "no",
-    "usdjpy": 160.2,
-    "usdcny": 7.24,
+    "usdjpy": 161.8,
+    "usdcny": 6.7,
     "month": 12,
     "megaIpo": "no",
-    "sh": 3340,
-    "cnVol": 1.45,
+    "sh": 3579,
+    "cnVol": 1.31,
     "cn10y": 1.82,
     "cnPattern": "range",
     "cnTarget": "dividend",
-    "hsi": 20250,
-    "hstech": 4480,
+    "hsi": 22593,
+    "hstech": 3593,
     "hkDiv": 7.2,
     "hkTaxType": "hshare",
     "aDiv": 5.5,
@@ -46,11 +46,11 @@
     "dowTheory": "neutral",
     "vix": 21.0,
     "ndxDay": -1.2,
-    "btc": 88500,
-    "btcDd": -18.0,
-    "eth": 2950,
-    "btcd": 58.5,
-    "cryptoFng": 38,
+    "btc": 46629,
+    "btcDd": -56.8,
+    "eth": 1499,
+    "btcd": 53.7,
+    "cryptoFng": 10,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot"
@@ -58,33 +58,33 @@
   "sources": [
     {
       "name": "Yahoo Finance (美/港/A/金/油/道氏)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "err",
+      "detail": "本轮抓取超时，保留上次有效快照"
     },
     {
       "name": "圣路易斯联储 FRED (利差/曲线/利率)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "err",
+      "detail": "本轮抓取失败，保留上次有效快照"
     },
     {
       "name": "东方财富 Push2 (A股成交额/港指)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "ok",
+      "detail": "上证 3579 · 两市成交额 1.31万亿"
     },
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "ok",
+      "detail": "BTC $46,629 · BTC.D 53.7% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "ok",
+      "detail": "指数 = 10 / 100"
     },
     {
       "name": "Frankfurter (外汇官方参考汇率)",
-      "status": "standby",
-      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+      "status": "ok",
+      "detail": "USD/CNY 6.7 · USD/JPY 161.8"
     }
   ]
 }
