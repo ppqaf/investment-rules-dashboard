@@ -1,0 +1,128 @@
+name: Scheduled Market Data Update
+
+on:
+  schedule:
+    # 周二至周六 北京时间 08:30 (UTC 00:30)：美股/美债/FRED/黄金/BTC 收盘后更新
+    - cron: "30 0 * * 2-6"
+    # 周一至周五 北京时间 18:30 (UTC 10:30)：A股/两市成交额/港股收盘后更新
+    - cron: "30 10 * * 1-5"
+    # 周六、周日 北京时间 20:00 (UTC 12:00)：24/7 数字货币与永续资金费率周末巡检
+    - cron: "0 12 * * 0,6"
+  workflow_dispatch:
+    inputs:
+      fed_cycle:
+        description: "美联储政策周期覆盖（hiking / pause / cutting，留空自动从FRED推算）"
+        required: false
+        default: ""
+      spx_pe:
+        description: "标普500远期PE覆盖（例 21.5，留空保持当前值）"
+        required: false
+        default: ""
+      cape:
+        description: "席勒CAPE覆盖（例 40.5，留空保持当前值）"
+        required: false
+        default: ""
+      buffett:
+        description: "巴菲特指标%覆盖（例 216，留空保持当前值）"
+        required: false
+        default: ""
+      gs_panic:
+        description: "高盛恐慌指数(0-10)覆盖（例 7.5，留空按VIX近似或保持）"
+        required: false
+        default: ""
+      cn10y:
+        description: "中国10年期国债收益率%（例 1.82，留空保持当前值）"
+        required: false
+        default: ""
+      hk_div:
+        description: "目标港股红利税前股息率%（例 7.2，留空保持当前值）"
+        required: false
+        default: ""
+      a_div:
+        description: "对标A股红利税前股息率%（例 5.5，留空保持当前值）"
+        required: false
+        default: ""
+      recession:
+        description: "实体衰退确认（no / warning / yes，留空保持当前值）"
+        required: false
+        default: ""
+      mega_ipo:
+        description: "超级IPO抽血窗口（no / pre5 / post3，留空保持当前值）"
+        required: false
+        default: ""
+      override_json:
+        description: "高级：批量 JSON 字段覆盖（留空忽略）"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "update-investment-rules-data"
+  cancel-in-progress: false
+
+jobs:
+  fetch-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest cross-market snapshot
+        env:
+          IN_FED_CYCLE: ${{ github.event.inputs.fed_cycle }}
+          IN_SPX_PE: ${{ github.event.inputs.spx_pe }}
+          IN_CAPE: ${{ github.event.inputs.cape }}
+          IN_BUFFETT: ${{ github.event.inputs.buffett }}
+          IN_GS_PANIC: ${{ github.event.inputs.gs_panic }}
+          IN_CN10Y: ${{ github.event.inputs.cn10y }}
+          IN_HK_DIV: ${{ github.event.inputs.hk_div }}
+          IN_A_DIV: ${{ github.event.inputs.a_div }}
+          IN_RECESSION: ${{ github.event.inputs.recession }}
+          IN_MEGA_IPO: ${{ github.event.inputs.mega_ipo }}
+          OVERRIDE_JSON: ${{ github.event.inputs.override_json }}
+        run: |
+          python3 scripts/update_data.py \
+            --fed-cycle "$IN_FED_CYCLE" \
+            --spx-pe "$IN_SPX_PE" \
+            --cape "$IN_CAPE" \
+            --buffett "$IN_BUFFETT" \
+            --gs-panic "$IN_GS_PANIC" \
+            --cn10y "$IN_CN10Y" \
+            --hk-div "$IN_HK_DIV" \
+            --a-div "$IN_A_DIV" \
+            --recession "$IN_RECESSION" \
+            --mega-ipo "$IN_MEGA_IPO" \
+            --override-json "$OVERRIDE_JSON"
+
+      - name: Commit and push snapshot if updated
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/snapshot.json
+          if git diff --cached --quiet; then
+            echo "No snapshot changes detected."
+          else
+            UPDATED=$(python3 -c "import json; print(json.load(open('data/snapshot.json'))['meta']['updatedAtCst'])")
+            git commit -m "data: 自动更新跨市场规则看板快照 (${UPDATED})"
+            git push
+          fi
+
+  deploy-pages:
+    needs: fetch-snapshot
+    if: always() && needs.fetch-snapshot.result == 'success'
+    uses: ./.github/workflows/deploy-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

@@ -1,0 +1,90 @@
+{
+  "meta": {
+    "updatedAtUtc": "2026-12-23T15:50:00Z",
+    "updatedAtCst": "2026-12-23 23:50 CST",
+    "generator": "scripts/update_data.py",
+    "successSources": 0,
+    "totalSources": 6
+  },
+  "peaks": {
+    "spx": 7819.0,
+    "ndx": 25300.0,
+    "btc": 108000.0
+  },
+  "market": {
+    "fedCycle": "hiking",
+    "us10y": 5.05,
+    "hyOas": 358,
+    "gold": 2680,
+    "oil": 88,
+    "goldStock": "normal",
+    "yieldCurve": "normal",
+    "recession": "no",
+    "usdjpy": 160.2,
+    "usdcny": 7.24,
+    "month": 12,
+    "megaIpo": "no",
+    "sh": 3340,
+    "cnVol": 1.45,
+    "cn10y": 1.82,
+    "cnPattern": "range",
+    "cnTarget": "dividend",
+    "hsi": 20250,
+    "hstech": 4480,
+    "hkDiv": 7.2,
+    "hkTaxType": "hshare",
+    "aDiv": 5.5,
+    "hkTarget": "dividend",
+    "spx": 7020,
+    "spxDd": -10.2,
+    "ndx": 22400,
+    "ndxDd": -11.5,
+    "spxPe": 21.5,
+    "cape": 40.5,
+    "buffett": 216,
+    "gsPanic": 7.5,
+    "dowTheory": "neutral",
+    "vix": 21.0,
+    "ndxDay": -1.2,
+    "btc": 88500,
+    "btcDd": -18.0,
+    "eth": 2950,
+    "btcd": 58.5,
+    "cryptoFng": 38,
+    "funding": 0.01,
+    "btcLead": "sync",
+    "cryptoLev": "spot"
+  },
+  "sources": [
+    {
+      "name": "Yahoo Finance (美/港/A/金/油/道氏)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    },
+    {
+      "name": "圣路易斯联储 FRED (利差/曲线/利率)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    },
+    {
+      "name": "东方财富 Push2 (A股成交额/港指)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    },
+    {
+      "name": "CoinGecko / Binance (BTC/ETH/费率)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    },
+    {
+      "name": "Alternative.me (加密恐慌贪婪)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    },
+    {
+      "name": "Frankfurter (外汇官方参考汇率)",
+      "status": "standby",
+      "detail": "等待 GitHub Actions 首次定时/手动抓取"
+    }
+  ]
+}
