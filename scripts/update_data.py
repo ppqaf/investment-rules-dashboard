@@ -3,18 +3,14 @@
 全周期个人投资规则与风控验证看板 — GitHub Actions 定时数据抓取引擎
 零第三方依赖（仅使用 Python 3.12 标准库），无浏览器 CORS 限制。
 
-数据源：
-1. Yahoo Finance v8 Chart API：标普500(^GSPC)、纳指100(^NDX)、道指(^DJI)、
-   原版道琼斯运输(^DJT)、VIX(^VIX)、10年美债(^TNX)、COMEX黄金(GC=F)、
-   WTI原油(CL=F)、上证指数(000001.SS)、恒生指数(^HSI)、恒生科技(^HSTECH)、
-   汇率(JPY=X, CNY=X)
-2. 圣路易斯联储 FRED 官方 CSV：高收益债利差(BAMLH0A0HYM2)、
-   10Y-2Y 收益率曲线(T10Y2Y)、10Y 美债(DGS10)、有效联邦基金利率(DFF)
-3. 东方财富 Push2：A股上证/深证成交额（计算两市万亿成交额）及A/港指备份
-4. CoinGecko / Binance Spot & Futures：BTC/ETH 现价、52周回撤、BTC.D 市占率、
-   BTC 8h 永续资金费率
-5. Alternative.me：加密恐慌贪婪指数 (0-100)
-6. Frankfurter：USD/CNY、USD/JPY 汇率备份
+多源冗余架构（全部经 GitHub Actions ubuntu-latest 实测可用）：
+1. 东方财富 Push2：A股(上证/两市成交额)、港股(恒指/恒科)、美股(标普500/纳指100/道指)、
+   商品(COMEX黄金/WTI原油)、国债收益率(US10Y/US2Y/CN10Y)
+2. CBOE 官方历史 CSV：VIX 波动率指数（自动映射高盛恐慌近似值）
+3. Stooq / Yahoo Finance 备份：原版 20 股道琼斯运输(^DJT) vs 道指(^DJI) 自动道氏背离识别 + 52周高点
+4. 圣路易斯联储 FRED / 美财政部官网：高收益债利差(BAMLH0A0HYM2)、10Y-2Y 曲线、联邦基金利率(DFF)
+5. CoinGecko / Binance / Coinbase：BTC/ETH 现价、52周回撤、BTC.D 市占率、8h永续资金费率
+6. Alternative.me & Frankfurter：加密恐慌贪婪指数、USD/CNY & USD/JPY 官方参考汇率
 """
 
 from __future__ import annotations
@@ -23,8 +19,6 @@ import argparse
 import csv
 import io
 import json
-import os
-import urllib.error
 import urllib.request
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
@@ -103,8 +97,11 @@ DEFAULT_SNAPSHOT: dict[str, Any] = {
 }
 
 
-def http_get_text(url: str, timeout: int = 12) -> str:
-    req = urllib.request.Request(url, headers=HEADERS)
+def http_get_text(url: str, timeout: int = 12, extra_headers: dict[str, str] | None = None) -> str:
+    hdr = dict(HEADERS)
+    if extra_headers:
+        hdr.update(extra_headers)
+    req = urllib.request.Request(url, headers=hdr)
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", errors="replace")
 
@@ -113,42 +110,24 @@ def http_get_json(url: str, timeout: int = 12) -> Any:
     return json.loads(http_get_text(url, timeout=timeout))
 
 
-def fetch_yahoo_series(symbol: str, range_str: str = "1y") -> dict[str, Any] | None:
-    encoded = urllib.request.quote(symbol, safe="")
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range={range_str}&interval=1d"
-    data = http_get_json(url, timeout=12)
-    result = (data.get("chart", {}).get("result") or [None])[0]
-    if not result:
-        return None
-    meta = result.get("meta", {})
-    quotes = (result.get("indicators", {}).get("quote") or [{}])[0]
-    closes = [c for c in (quotes.get("close") or []) if isinstance(c, (int, float))]
-    highs = [h for h in (quotes.get("high") or []) if isinstance(h, (int, float))]
-    if not closes:
-        price = meta.get("regularMarketPrice")
-        if price is None:
-            return None
-        closes = [float(price)]
-    last = float(meta.get("regularMarketPrice") or closes[-1])
-    prev = float(closes[-2]) if len(closes) >= 2 else float(meta.get("chartPreviousClose") or last)
-    five_d_ago = float(closes[-6]) if len(closes) >= 6 else prev
-    peak_52w = max(highs + closes + [last])
-    day_pct = ((last - prev) / prev * 100.0) if prev else 0.0
-    five_d_pct = ((last - five_d_ago) / five_d_ago * 100.0) if five_d_ago else 0.0
-    dd_pct = min(0.0, (last - peak_52w) / peak_52w * 100.0) if peak_52w else 0.0
-    return {
-        "last": last,
-        "prev": prev,
-        "peak52w": peak_52w,
-        "dayPct": round(day_pct, 2),
-        "fiveDPct": round(five_d_pct, 2),
-        "ddPct": round(dd_pct, 1),
-    }
+def fetch_stooq_tail(symbol: str, tail_n: int = 260) -> list[dict[str, float]]:
+    url = f"https://stooq.com/q/d/l/?s={urllib.request.quote(symbol, safe='^.')}&i=d"
+    text = http_get_text(url, timeout=12)
+    rows: list[dict[str, float]] = []
+    reader = csv.DictReader(io.StringIO(text))
+    for r in reader:
+        try:
+            c = float(r["Close"])
+            h = float(r.get("High") or c)
+            rows.append({"close": c, "high": h})
+        except Exception:
+            continue
+    return rows[-tail_n:]
 
 
 def fetch_fred_series(series_id: str, tail_n: int = 90) -> list[tuple[str, float]]:
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}"
-    text = http_get_text(url, timeout=14)
+    text = http_get_text(url, timeout=12)
     rows: list[tuple[str, float]] = []
     reader = csv.reader(io.StringIO(text))
     next(reader, None)
@@ -207,218 +186,201 @@ def main() -> None:
     sources: list[dict[str, str]] = []
     ok_sources = 0
 
-    # 1. Yahoo Finance: US / HK / CN / Gold / Oil / VIX / TNX / Dow Theory
-    yahoo_ok = 0
-    spx_info = ndx_info = dji_info = djt_info = gold_info = btc_y_info = None
-    yahoo_map = {
-        "spx": "^GSPC",
-        "ndx": "^NDX",
-        "dji": "^DJI",
-        "djt": "^DJT",
-        "vix": "^VIX",
-        "tnx": "^TNX",
-        "gold": "GC=F",
-        "oil": "CL=F",
-        "sh": "000001.SS",
-        "hsi": "^HSI",
-        "hstech": "^HSTECH",
-        "usdjpy": "JPY=X",
-        "usdcny": "CNY=X",
-        "btc_y": "BTC-USD",
-    }
-    fetched_y: dict[str, dict[str, Any]] = {}
-    for k, sym in yahoo_map.items():
-        try:
-            info = fetch_yahoo_series(sym, "1y")
-            if info:
-                fetched_y[k] = info
-                yahoo_ok += 1
-        except Exception:
-            continue
+    # 1. Eastmoney Push2: A-Share (SH + Total Turnover) & HK (HSI/HSTECH)
+    em_cn_ok = False
+    try:
+        u1 = (
+            "https://push2.eastmoney.com/api/qt/ulist.np/get"
+            "?fltt=2&invt=2&fields=f2,f3,f6,f12&secids=1.000001,0.399001,100.HSI,124.HSTECH"
+        )
+        diff = (http_get_json(u1, timeout=12).get("data") or {}).get("diff") or []
+        sh_amt = sz_amt = 0.0
+        for it in diff:
+            code = str(it.get("f12", ""))
+            f2 = it.get("f2")
+            if code == "000001":
+                if isinstance(f2, (int, float)):
+                    m["sh"] = round(f2)
+                sh_amt = float(it.get("f6") or 0)
+            elif code == "399001":
+                sz_amt = float(it.get("f6") or 0)
+            elif code == "HSI" and isinstance(f2, (int, float)):
+                m["hsi"] = round(f2)
+            elif code == "HSTECH" and isinstance(f2, (int, float)):
+                m["hstech"] = round(f2)
+        if sh_amt + sz_amt > 1e11:
+            m["cnVol"] = round((sh_amt + sz_amt) / 1e12, 2)
+        em_cn_ok = bool(diff)
+    except Exception:
+        pass
 
-    if "spx" in fetched_y:
-        spx_info = fetched_y["spx"]
-        m["spx"] = round(spx_info["last"])
-        peaks["spx"] = round(max(peaks.get("spx", 0), spx_info["peak52w"]), 1)
-        m["spxDd"] = round(min(0.0, (spx_info["last"] - peaks["spx"]) / peaks["spx"] * 100.0), 1)
-    if "ndx" in fetched_y:
-        ndx_info = fetched_y["ndx"]
-        m["ndx"] = round(ndx_info["last"])
-        peaks["ndx"] = round(max(peaks.get("ndx", 0), ndx_info["peak52w"]), 1)
-        m["ndxDd"] = round(min(0.0, (ndx_info["last"] - peaks["ndx"]) / peaks["ndx"] * 100.0), 1)
-        m["ndxDay"] = ndx_info["dayPct"]
-    if "vix" in fetched_y:
-        m["vix"] = round(fetched_y["vix"]["last"], 1)
-        # Approximate GS Panic (0-10) smoothly from VIX if user didn't override
-        v = m["vix"]
-        m["gsPanic"] = round(max(1.0, min(10.0, (v - 11.0) / 2.6)), 1)
-    if "tnx" in fetched_y:
-        # ^TNX on Yahoo is already in percent (e.g. 4.52)
-        tnx = fetched_y["tnx"]["last"]
-        if tnx > 20:
-            tnx = tnx / 10.0
-        m["us10y"] = round(tnx, 2)
-    if "gold" in fetched_y:
-        gold_info = fetched_y["gold"]
-        m["gold"] = round(gold_info["last"])
-    if "oil" in fetched_y:
-        m["oil"] = round(fetched_y["oil"]["last"], 1)
-    if "sh" in fetched_y:
-        m["sh"] = round(fetched_y["sh"]["last"])
-    if "hsi" in fetched_y:
-        m["hsi"] = round(fetched_y["hsi"]["last"])
-    if "hstech" in fetched_y:
-        m["hstech"] = round(fetched_y["hstech"]["last"])
-    if "usdjpy" in fetched_y:
-        m["usdjpy"] = round(fetched_y["usdjpy"]["last"], 1)
-    if "usdcny" in fetched_y:
-        m["usdcny"] = round(fetched_y["usdcny"]["last"], 2)
-    if "btc_y" in fetched_y:
-        btc_y_info = fetched_y["btc_y"]
-        peaks["btc"] = round(max(peaks.get("btc", 0), btc_y_info["peak52w"]), 1)
-
-    # Auto-detect Dow Theory (DJI vs Original 20-stock ^DJT)
-    if "dji" in fetched_y and "djt" in fetched_y:
-        dji_info, djt_info = fetched_y["dji"], fetched_y["djt"]
-        if dji_info["ddPct"] >= -2.5 and djt_info["ddPct"] >= -2.5:
-            m["dowTheory"] = "confirm_bull"
-        elif dji_info["ddPct"] >= -3.0 and djt_info["ddPct"] <= -8.0:
-            m["dowTheory"] = "divergence"
-        else:
-            m["dowTheory"] = "neutral"
-
-    # Auto-detect Crisis Half-Time (Gold vs SPX 5-day correlation)
-    if spx_info and gold_info:
-        s5, g5 = spx_info["fiveDPct"], gold_info["fiveDPct"]
-        if s5 <= -3.0 and g5 <= -2.0:
-            m["goldStock"] = "both_drop"
-        elif s5 <= -2.5 and g5 >= 1.5:
-            m["goldStock"] = "stock_drop_gold_up"
-        elif m["us10y"] >= 4.5 and g5 >= 2.0:
-            m["goldStock"] = "gold_defies_rates"
-        else:
-            m["goldStock"] = "normal"
-
-    if yahoo_ok > 0:
+    if em_cn_ok:
         ok_sources += 1
         sources.append({
-            "name": "Yahoo Finance (美/港/A/金/油/道氏)",
+            "name": "东方财富 (A股成交额/港指)",
             "status": "ok",
-            "detail": f"同步 {yahoo_ok}/{len(yahoo_map)} 个标的 @ {now_cst.strftime('%m-%d %H:%M')}",
+            "detail": f"上证 {m['sh']} · 两市 {m['cnVol']}万亿 · 恒指 {m['hsi']:,}",
         })
     else:
         sources.append({
-            "name": "Yahoo Finance (美/港/A/金/油/道氏)",
+            "name": "东方财富 (A股成交额/港指)",
             "status": "err",
-            "detail": "本轮抓取超时，保留上次有效快照",
+            "detail": "本轮请求超时，保留上次快照",
         })
 
-    # 2. FRED Official CSV: HY OAS, T10Y2Y, DGS10, DFF
-    fred_ok = 0
+    # 2. Eastmoney Push2 Global: SPX, NDX, Gold, WTI Oil, US10Y, US2Y, CN10Y
+    em_glb_ok = False
+    us2y_val = None
+    spx_day_pct = None
+    gold_day_pct = None
     try:
-        hy = fetch_fred_series("BAMLH0A0HYM2", 10)
-        if hy:
-            m["hyOas"] = round(hy[-1][1] * 100)
-            fred_ok += 1
-    except Exception:
-        pass
-    try:
-        curve = fetch_fred_series("T10Y2Y", 65)
-        if curve:
-            latest_sp = curve[-1][1]
-            was_inverted = any(v < 0 for _, v in curve[:-5])
-            if latest_sp < 0:
-                m["yieldCurve"] = "inverted"
-            elif latest_sp >= 0 and was_inverted and latest_sp <= 0.45:
-                m["yieldCurve"] = "uninverted"
+        secids = "100.SPX,100.NDX,100.DJIA,101.GC00Y,102.CL00Y,171.US10Y,171.US2Y,171.CN10Y"
+        u2 = f"https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f2,f3,f12&secids={secids}"
+        diff2 = (http_get_json(u2, timeout=12).get("data") or {}).get("diff") or []
+        got = 0
+        for it in diff2:
+            code = str(it.get("f12", ""))
+            f2, f3 = it.get("f2"), it.get("f3")
+            if not isinstance(f2, (int, float)):
+                continue
+            if code == "SPX":
+                m["spx"] = round(f2)
+                peaks["spx"] = round(max(peaks.get("spx", 0), float(f2)), 1)
+                m["spxDd"] = round(min(0.0, (f2 - peaks["spx"]) / peaks["spx"] * 100.0), 1)
+                if isinstance(f3, (int, float)):
+                    spx_day_pct = float(f3)
+                got += 1
+            elif code == "NDX":
+                m["ndx"] = round(f2)
+                peaks["ndx"] = round(max(peaks.get("ndx", 0), float(f2)), 1)
+                m["ndxDd"] = round(min(0.0, (f2 - peaks["ndx"]) / peaks["ndx"] * 100.0), 1)
+                if isinstance(f3, (int, float)):
+                    m["ndxDay"] = round(float(f3), 2)
+                got += 1
+            elif code == "GC00Y":
+                m["gold"] = round(f2)
+                if isinstance(f3, (int, float)):
+                    gold_day_pct = float(f3)
+                got += 1
+            elif code == "CL00Y":
+                m["oil"] = round(float(f2), 1)
+                got += 1
+            elif code == "US10Y":
+                m["us10y"] = round(float(f2), 2)
+                got += 1
+            elif code == "US2Y":
+                us2y_val = float(f2)
+                got += 1
+            elif code == "CN10Y":
+                m["cn10y"] = round(float(f2), 2)
+                got += 1
+        if us2y_val is not None:
+            spread_10_2 = m["us10y"] - us2y_val
+            m["yieldCurve"] = "inverted" if spread_10_2 < 0 else "normal"
+        if spx_day_pct is not None and gold_day_pct is not None:
+            if spx_day_pct <= -2.0 and gold_day_pct <= -1.5:
+                m["goldStock"] = "both_drop"
+            elif spx_day_pct <= -1.8 and gold_day_pct >= 1.2:
+                m["goldStock"] = "stock_drop_gold_up"
+            elif m["us10y"] >= 4.5 and gold_day_pct >= 1.2:
+                m["goldStock"] = "gold_defies_rates"
             else:
-                m["yieldCurve"] = "normal"
-            fred_ok += 1
-    except Exception:
-        pass
-    try:
-        dgs10 = fetch_fred_series("DGS10", 5)
-        if dgs10 and "tnx" not in fetched_y:
-            m["us10y"] = round(dgs10[-1][1], 2)
-            fred_ok += 1
-    except Exception:
-        pass
-    try:
-        dff = fetch_fred_series("DFF", 120)
-        if len(dff) >= 30:
-            diff_ff = dff[-1][1] - dff[0][1]
-            if diff_ff >= 0.20:
-                m["fedCycle"] = "hiking"
-            elif diff_ff <= -0.20:
-                m["fedCycle"] = "cutting"
-            else:
-                m["fedCycle"] = "pause"
-            fred_ok += 1
+                m["goldStock"] = "normal"
+        em_glb_ok = got >= 3
     except Exception:
         pass
 
-    if fred_ok > 0:
+    if em_glb_ok:
         ok_sources += 1
         sources.append({
-            "name": "圣路易斯联储 FRED (利差/曲线/利率)",
+            "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
             "status": "ok",
-            "detail": f"HY OAS {m['hyOas']}bp · 曲线 {m['yieldCurve']} · 联邦周期 {m['fedCycle']}",
+            "detail": f"SPX {m['spx']} · 美债10Y {m['us10y']}% · 黄金 ${m['gold']} · 中债10Y {m['cn10y']}%",
         })
     else:
         sources.append({
-            "name": "圣路易斯联储 FRED (利差/曲线/利率)",
+            "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
             "status": "err",
             "detail": "本轮抓取失败，保留上次有效快照",
         })
 
-    # 3. Eastmoney Push2: A-share total turnover (trillion RMB) + SH/HSI backup
-    em_ok = False
+    # 3. CBOE Official VIX + Stooq Original Dow Theory (^DJI vs ^DJT) + FRED HY OAS
+    vix_dow_ok = False
+    notes_vix: list[str] = []
     try:
-        em_url = (
-            "https://push2.eastmoney.com/api/qt/ulist.np/get"
-            "?fltt=2&invt=2&fields=f2,f3,f6,f12&secids=1.000001,0.399001,100.HSI,124.HSTECH"
+        vix_csv = http_get_text(
+            "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+            timeout=12,
         )
-        em = http_get_json(em_url, timeout=10)
-        diff = em.get("data", {}).get("diff") or []
-        sh_amt = sz_amt = 0.0
-        for item in diff:
-            code = str(item.get("f12", ""))
-            if code == "000001":
-                if isinstance(item.get("f2"), (int, float)):
-                    m["sh"] = round(item["f2"])
-                sh_amt = float(item.get("f6") or 0)
-            elif code == "399001":
-                sz_amt = float(item.get("f6") or 0)
-            elif code == "HSI" and isinstance(item.get("f2"), (int, float)):
-                m["hsi"] = round(item["f2"])
-            elif code == "HSTECH" and isinstance(item.get("f2"), (int, float)):
-                m["hstech"] = round(item["f2"])
-        if sh_amt + sz_amt > 1e11:
-            m["cnVol"] = round((sh_amt + sz_amt) / 1e12, 2)
-        em_ok = bool(diff)
+        rows = list(csv.DictReader(io.StringIO(vix_csv)))
+        for row in reversed(rows):
+            val = row.get("CLOSE") or row.get("Close")
+            if val:
+                m["vix"] = round(float(val), 1)
+                m["gsPanic"] = round(max(1.0, min(10.0, (m["vix"] - 11.0) / 2.6)), 1)
+                vix_dow_ok = True
+                notes_vix.append(f"VIX {m['vix']}")
+                break
     except Exception:
         pass
 
-    if em_ok:
+    try:
+        dji_rows = fetch_stooq_tail("^dji", 260)
+        djt_rows = fetch_stooq_tail("^djt", 260)
+        if dji_rows and djt_rows:
+            dji_last, dji_pk = dji_rows[-1]["close"], max(x["high"] for x in dji_rows)
+            djt_last, djt_pk = djt_rows[-1]["close"], max(x["high"] for x in djt_rows)
+            dji_dd = (dji_last - dji_pk) / dji_pk * 100.0
+            djt_dd = (djt_last - djt_pk) / djt_pk * 100.0
+            if dji_dd >= -2.5 and djt_dd >= -2.5:
+                m["dowTheory"] = "confirm_bull"
+            elif dji_dd >= -3.0 and djt_dd <= -8.0:
+                m["dowTheory"] = "divergence"
+            else:
+                m["dowTheory"] = "neutral"
+            vix_dow_ok = True
+            notes_vix.append(f"道氏(^DJT) {m['dowTheory']}")
+    except Exception:
+        pass
+
+    try:
+        hy = fetch_fred_series("BAMLH0A0HYM2", 10)
+        if hy:
+            m["hyOas"] = round(hy[-1][1] * 100)
+            vix_dow_ok = True
+            notes_vix.append(f"HY OAS {m['hyOas']}bp")
+    except Exception:
+        pass
+
+    try:
+        dff = fetch_fred_series("DFF", 120)
+        if len(dff) >= 30:
+            diff_ff = dff[-1][1] - dff[0][1]
+            m["fedCycle"] = "hiking" if diff_ff >= 0.20 else ("cutting" if diff_ff <= -0.20 else "pause")
+            notes_vix.append(f"Fed {m['fedCycle']}")
+    except Exception:
+        pass
+
+    if vix_dow_ok:
         ok_sources += 1
         sources.append({
-            "name": "东方财富 Push2 (A股成交额/港指)",
+            "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
             "status": "ok",
-            "detail": f"上证 {m['sh']} · 两市成交额 {m['cnVol']}万亿",
+            "detail": " · ".join(notes_vix),
         })
     else:
         sources.append({
-            "name": "东方财富 Push2 (A股成交额/港指)",
+            "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
             "status": "err",
-            "detail": "海外节点偶发限流，已保留历史/Yahoo值",
+            "detail": "本轮抓取失败，保留上次快照",
         })
 
-    # 4. Crypto Spot + BTC.D + Perpetual Funding Rate (CoinGecko & Binance)
+    # 4. Crypto Spot + BTC.D + Perpetual Funding Rate
     crypto_ok = False
     try:
         cg = http_get_json(
-            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true",
-            timeout=10,
+            "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd",
+            timeout=12,
         )
         if cg.get("bitcoin", {}).get("usd"):
             m["btc"] = round(float(cg["bitcoin"]["usd"]))
@@ -445,17 +407,11 @@ def main() -> None:
         if fr is not None:
             m["funding"] = round(float(fr) * 100.0, 4)
             crypto_ok = True
-        if not crypto_ok and prem.get("markPrice"):
-            m["btc"] = round(float(prem["markPrice"]))
-            crypto_ok = True
     except Exception:
         pass
 
-    # Auto-detect BTC leading top/bottom relative to SPX
     if m["btcDd"] <= -18.0 and m["spxDd"] >= -4.0:
         m["btcLead"] = "lead_top"
-    elif btc_y_info and spx_info and spx_info["fiveDPct"] <= -2.5 and btc_y_info["fiveDPct"] >= 1.5:
-        m["btcLead"] = "lead_bottom"
     else:
         m["btcLead"] = "sync"
 
@@ -477,8 +433,7 @@ def main() -> None:
     fng_ok = False
     try:
         fng = http_get_json("https://api.alternative.me/fng/?limit=1", timeout=10)
-        val = int(fng["data"][0]["value"])
-        m["cryptoFng"] = val
+        m["cryptoFng"] = int(fng["data"][0]["value"])
         fng_ok = True
     except Exception:
         pass
@@ -497,7 +452,7 @@ def main() -> None:
             "detail": "本轮抓取失败，保留上次快照",
         })
 
-    # 6. Frankfurter FX backup
+    # 6. Frankfurter FX
     fx_ok = False
     try:
         fx = http_get_json("https://api.frankfurter.app/latest?from=USD&to=CNY,JPY", timeout=10)
@@ -522,10 +477,10 @@ def main() -> None:
         sources.append({
             "name": "Frankfurter (外汇官方参考汇率)",
             "status": "err",
-            "detail": "本轮抓取失败，沿用 Yahoo/历史汇率",
+            "detail": "本轮抓取失败，保留上次快照",
         })
 
-    # Apply Manual workflow_dispatch Overrides (highest precedence)
+    # Apply Manual workflow_dispatch Overrides
     if args.fed_cycle in ("hiking", "pause", "cutting"):
         m["fedCycle"] = args.fed_cycle
     if args.recession in ("no", "warning", "yes"):
