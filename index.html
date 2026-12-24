@@ -265,6 +265,7 @@
       .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .lg\:grid-cols-8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
       .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
       .lg\:col-span-5 { grid-column: span 5 / span 5; }
       .lg\:col-span-6 { grid-column: span 6 / span 6; }
@@ -641,17 +642,19 @@
         <!-- =================================================================== -->
         <section id="page-verifier" class="page-section space-y-5">
           <!-- Unified Ticker Bar + Subtab Switcher -->
-          <div class="card-surface p-4 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-              <input id="ticker-query" type="text" placeholder="输入代码查行情并带入体检（如 600519、00700、NVDA、BTC）" class="input-field flex-1 min-w-[200px]" />
-              <button id="ticker-fetch-btn" type="button" class="btn btn-primary">查询带入</button>
-              <span id="ticker-live-result" class="text-xs text-[var(--muted-foreground)]"></span>
+          <div class="card-surface p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+                <input id="ticker-query" type="text" placeholder="输入名称、拼音或代码（如 隆基绿能、茅台、00700、NVDA、BTC）" class="input-field flex-1 min-w-[200px]" />
+                <button id="ticker-fetch-btn" type="button" class="btn btn-primary">查询带入</button>
+              </div>
+              <div class="seg-bar" data-seg-group="verifier">
+                <button type="button" data-subtab="v-fundamental" class="seg-btn active">① 基本面排雷</button>
+                <button type="button" data-subtab="v-technical" class="seg-btn">② 技术与公式</button>
+                <button type="button" data-subtab="v-cycle" class="seg-btn">③ 产业罗盘</button>
+              </div>
             </div>
-            <div class="seg-bar" data-seg-group="verifier">
-              <button type="button" data-subtab="v-fundamental" class="seg-btn active">① 基本面排雷</button>
-              <button type="button" data-subtab="v-technical" class="seg-btn">② 技术与公式</button>
-              <button type="button" data-subtab="v-cycle" class="seg-btn">③ 产业罗盘</button>
-            </div>
+            <div id="ticker-live-result" class="hidden text-xs"></div>
           </div>
 
           <!-- Subtab 2.1: Fundamental 6 Factors + Fraud Firewall -->
@@ -1723,18 +1726,50 @@ async function runOmniQuery(rawInput) {
       detected = { market: '美股标的', label: `美股代码 ${cleanSym}`, sym: cleanSym,
         summary: `美股核心主航道提醒：① 标普500远期PE ${Store.spxPe}x / 10年美债 ${Store.us10y}% / 美联储${Store.fedCycle === 'hiking' ? '加息期' : Store.fedCycle === 'cutting' ? '降息期' : '暂停期'}；② 科技硬件股请用「AI硬件四象限」核验营收与毛利率；③ 严禁借3倍ETF(TQQQ/SQQQ)长持熬震荡，夜盘流动性薄勿下市价单。` };
     } else {
-      detected = { market: '智能提示', label: `未识别具体格式「${txt}」`,
-        summary: '支持直接输入：6位A股代码(如 600519)、5位港股代码(如 00700)、美股代码(如 NVDA)、币种(BTC)、或带数值的自然短语(如 成交额 1.3 / 标普 -12% / 上证 2920)。' };
+      // Any Chinese stock name, pinyin, or ETF name -> let the system resolve it automatically!
+      detected = { market: '正在检索标的', label: txt, sym: txt, autoSearchName: true,
+        summary: '正在自动识别所属市场并拉取实时行情、财报与 60 日技术位...' };
     }
   }
 
-  // If online mode is on and it's a ticker symbol, try fetching live quote silently
+  // Always attempt zero-CORS live lookup whenever a symbol or company name is entered (no need to toggle online first!)
+  let liveRes = null;
   let liveNote = '';
-  if (isOnlineMode && detected.sym) {
+  if (detected.sym) {
+    card.classList.remove('hidden');
+    clearBtn.classList.remove('hidden');
+    card.innerHTML = `<div class="text-[var(--muted-foreground)]">正在联网检索「${detected.sym}」的实时行情与规则状态...</div>`;
     try {
-      const q = await lookupLiveTicker(detected.sym);
-      if (q) liveNote = `<div class="text-[var(--success)] font-medium num">✓ 实时行情：${q.text}</div>`;
-    } catch {}
+      liveRes = await lookupLiveTicker(detected.sym);
+      if (liveRes) {
+        detected.market = liveRes.market;
+        detected.label = `${liveRes.name} (${liveRes.code})`;
+        detected.sym = liveRes.name;
+        const extras = [
+          typeof liveRes.pe === 'number' ? `PE ${liveRes.pe.toFixed(1)}x` : '',
+          typeof liveRes.roe === 'number' ? `ROE ${liveRes.roe.toFixed(1)}%` : '',
+          typeof liveRes.debtRatio === 'number' ? `负债率 ${liveRes.debtRatio.toFixed(1)}%` : '',
+          liveRes.tech ? `60日回撤 ${liveRes.tech.dd60}%` : ''
+        ].filter(Boolean).join(' · ');
+        liveNote = `<div class="text-[var(--success)] font-medium num">✓ 实时行情：${liveRes.text}${extras ? ' ｜ ' + extras : ''}</div>`;
+        if (detected.autoSearchName) {
+          detected.summary = liveRes.market === '港股'
+            ? `港股提醒：港股通扣20%/28%红利税，远离低流动性无跌停仙股；当前恒指 ${Store.hsi}。点击右侧按钮可一键查看 60 日技术位与财报排雷。`
+            : liveRes.market === '美股'
+            ? `美股提醒：当前10年美债 ${Store.us10y}%、标普远期PE ${Store.spxPe}x；点击右侧按钮自动带入基本面与技术标尺。`
+            : liveRes.market === '数字货币'
+            ? `加密处于八层流动性最外圈（恐慌 ${Store.cryptoFng} / 费率 ${Store.funding.toFixed(3)}%），严禁 ≥3 倍合约，现货严控 ≤10%。`
+            : `A股提醒：当前两市成交额 ${Store.cnVol}万亿${Store.cnVol < 1.5 ? '（已破1.5万亿警戒，防范小票流动性补跌）' : ''}。${typeof liveRes.debtRatio === 'number' && liveRes.debtRatio >= 60 ? '⚠️ 该标的资产负债率偏高，须严查净现金与经营现金流，切忌盲目摊平！' : '点击右侧按钮直接查看已自动填充的六要素排雷与 60 日斐波那契/ENE 标尺。'}`;
+        }
+      }
+    } catch {
+      if (detected.autoSearchName) {
+        detected.market = '智能提示';
+        detected.label = `未检索到「${txt}」`;
+        detected.sym = null;
+        detected.summary = '支持直接输入：中文简称(如 隆基绿能/茅台/腾讯/英伟达)、代码(601012/00700/NVDA/BTC)、或带数值的自然短语(成交额 1.3 / 标普 -12% / 上证 2920)。';
+      }
+    }
   }
 
   card.classList.remove('hidden');
@@ -1746,7 +1781,7 @@ async function runOmniQuery(rawInput) {
         <strong class="text-sm text-[var(--foreground)]">${detected.label}</strong>
       </div>
       <div class="flex items-center gap-2">
-        ${detected.sym ? `<button type="button" id="omni-goto-verifier" class="btn btn-primary !py-1">去第2页做深度排雷 →</button>` : ''}
+        ${detected.sym ? `<button type="button" id="omni-goto-verifier" class="btn btn-primary !py-1">去第2页看完整排雷 →</button>` : ''}
         ${detected.jump ? `<button type="button" id="omni-open-editor" class="btn btn-ghost !py-1">微调该市场参数</button>` : ''}
       </div>
     </div>
@@ -1756,9 +1791,10 @@ async function runOmniQuery(rawInput) {
 
   if ($('omni-goto-verifier')) {
     $('omni-goto-verifier').addEventListener('click', () => {
-      $('ticker-query').value = detected.sym;
+      $('ticker-query').value = liveRes ? liveRes.name : detected.sym;
       switchPage('verifier');
-      if (isOnlineMode) fetchSingleTicker();
+      if (liveRes) applyTickerToVerifier(liveRes);
+      else fetchSingleTicker();
     });
   }
   if ($('omni-open-editor')) {
@@ -2151,6 +2187,77 @@ async function loadCloudSnapshot(forceApply = false) {
   }
 }
 
+// ---- Zero-CORS JSONP & Script Fallback Helpers ----
+let __jsonpSeq = 0;
+function jsonpRequest(url, cbParam = 'cb', timeout = 6500) {
+  return new Promise((resolve, reject) => {
+    const cbName = `__invJsonp_${Date.now()}_${++__jsonpSeq}`;
+    const sep = url.includes('?') ? '&' : '?';
+    const script = document.createElement('script');
+    let settled = false;
+    const cleanup = () => {
+      if (script.parentNode) script.parentNode.removeChild(script);
+      try { delete window[cbName]; } catch { window[cbName] = undefined; }
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('TIMEOUT'));
+    }, timeout);
+    window[cbName] = (data) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      reject(new Error('SCRIPT_ERROR'));
+    };
+    script.src = `${url}${sep}${cbParam}=${cbName}`;
+    script.async = true;
+    document.head.appendChild(script);
+  });
+}
+
+function loadScriptVar(url, varName, timeout = 5500, charset = 'utf-8') {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    let settled = false;
+    const cleanup = () => { if (script.parentNode) script.parentNode.removeChild(script); };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error('TIMEOUT'));
+    }, timeout);
+    script.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const val = window[varName];
+      cleanup();
+      resolve(val);
+    };
+    script.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup();
+      reject(new Error('SCRIPT_ERROR'));
+    };
+    if (charset) script.charset = charset;
+    script.src = url;
+    script.async = true;
+    document.head.appendChild(script);
+  });
+}
+
 async function syncLiveMarketData() {
   $('sync-icon').classList.add('spinning');
   $('sync-status-line').textContent = '正在拉取云端快照并同步盘中实时行情...';
@@ -2163,19 +2270,20 @@ async function syncLiveMarketData() {
   await Promise.all([
     (async () => {
       try {
-        const d = await fetchWithTimeout('https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=f2,f3,f6,f12&secids=1.000001,0.399001,100.HSI,124.HSTECH,100.SPX,100.NDX');
+        const emUrl = 'https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&ut=fa5fd1943c7b386f172d6893dbfba10b&fields=f2,f3,f6,f12&secids=1.000001,0.399001,100.HSI,124.HSTECH,100.SPX,100.NDX';
+        const d = await jsonpRequest(emUrl, 'cb', 6000);
         const list = d?.data?.diff || [];
         if (!list.length) throw new Error('空数据');
         let shA = 0, szA = 0;
         list.forEach(x => {
-          if (x.f12 === '000001' && x.f2) { patch.sh = Math.round(x.f2); shA = x.f6 || 0; }
+          if (x.f12 === '000001' && typeof x.f2 === 'number') { patch.sh = Math.round(x.f2); shA = x.f6 || 0; }
           if (x.f12 === '399001') szA = x.f6 || 0;
-          if (x.f12 === 'HSI' && x.f2) patch.hsi = Math.round(x.f2);
-          if (x.f12 === 'HSTECH' && x.f2) patch.hstech = Math.round(x.f2);
-          if (x.f12 === 'SPX' && x.f2) patch.spx = Math.round(x.f2);
-          if (x.f12 === 'NDX' && x.f2) { patch.ndx = Math.round(x.f2); if (typeof x.f3 === 'number') patch.ndxDay = Number(x.f3.toFixed(2)); }
+          if (x.f12 === 'HSI' && typeof x.f2 === 'number') patch.hsi = Math.round(x.f2);
+          if (x.f12 === 'HSTECH' && typeof x.f2 === 'number') patch.hstech = Math.round(x.f2);
+          if (x.f12 === 'SPX' && typeof x.f2 === 'number') patch.spx = Math.round(x.f2);
+          if (x.f12 === 'NDX' && typeof x.f2 === 'number') { patch.ndx = Math.round(x.f2); if (typeof x.f3 === 'number') patch.ndxDay = Number(x.f3.toFixed(2)); }
         });
-        if (shA + szA > 0) patch.cnVol = Number(((shA + szA) / 1e12).toFixed(2));
+        if (shA + szA > 1e11) patch.cnVol = Number(((shA + szA) / 1e12).toFixed(2));
         ok++;
         liveSources.push({ name: '东方财富 (盘中直连)', status: 'ok', detail: `实时更新 @ ${nowStr}` });
       } catch {}
@@ -2222,47 +2330,371 @@ async function syncLiveMarketData() {
     showToast(`已刷新最新 GitHub Actions 云端快照（${cloudSnapshotMeta?.updatedAtCst || '最新'}）`);
   } else {
     $('sync-dot').style.background = 'var(--warning)';
-    $('sync-status-line').textContent = '当前环境限制外网 · 已保持现有基准数据';
-    showToast('当前环境拦截外网请求，已保持现有数据不打断操作');
+    $('sync-status-line').textContent = '暂未连接实时源 · 已保持现有基准数据';
+    showToast('暂未连接外部实时源，已保持现有数据不打断操作');
   }
 }
 
-async function lookupLiveTicker(raw) {
-  const u = raw.toUpperCase();
-  if (/^(BTC|ETH|SOL)(USDT)?$/.test(u)) {
-    const sym = u.endsWith('USDT') ? u : u + 'USDT';
-    const d = await fetchWithTimeout(`https://api.binance.com/api/v3/ticker/24hr?symbol=${sym}`);
-    return { text: `${sym} $${parseFloat(d.lastPrice).toLocaleString()} (24h ${parseFloat(d.priceChangePercent).toFixed(2)}%)`, price: parseFloat(d.lastPrice) };
-  }
-  const sg = await fetchWithTimeout(`https://searchapi.eastmoney.com/api/suggest/get?input=${encodeURIComponent(u)}&type=14&count=1`);
-  const item = sg?.QuotationCodeTable?.Data?.[0];
-  if (!item) return null;
-  const q = await fetchWithTimeout(`https://push2.eastmoney.com/api/qt/stock/get?fltt=2&fields=f43,f57,f58,f168,f170,f116,f50&secid=${item.QuoteID}`);
-  const d = q?.data;
+// ---- Multi-Source Zero-CORS Ticker Search & Live Financial + K-Line Engine ----
+const CRYPTO_ALIAS = {
+  'BTC': ['bitcoin', 'BTCUSDT', '比特币 (BTC)'],
+  'BTCUSDT': ['bitcoin', 'BTCUSDT', '比特币 (BTC)'],
+  '比特币': ['bitcoin', 'BTCUSDT', '比特币 (BTC)'],
+  '大饼': ['bitcoin', 'BTCUSDT', '比特币 (BTC)'],
+  'ETH': ['ethereum', 'ETHUSDT', '以太坊 (ETH)'],
+  'ETHUSDT': ['ethereum', 'ETHUSDT', '以太坊 (ETH)'],
+  '以太坊': ['ethereum', 'ETHUSDT', '以太坊 (ETH)'],
+  'SOL': ['solana', 'SOLUSDT', 'Solana (SOL)'],
+  'SOLUSDT': ['solana', 'SOLUSDT', 'Solana (SOL)'],
+  'BNB': ['binancecoin', 'BNBUSDT', 'BNB'],
+  'DOGE': ['dogecoin', 'DOGEUSDT', '狗狗币 (DOGE)'],
+  'XRP': ['ripple', 'XRPUSDT', 'XRP']
+};
+
+const safeNum = (v) => (typeof v === 'number' && !isNaN(v) ? v : null);
+
+function classifyMarketLabel(secType, code, quoteId) {
+  if (secType && /港/.test(secType)) return '港股';
+  if (secType && /美|纳斯|纽交/.test(secType)) return '美股';
+  if (secType && /沪|深|京|A/.test(secType)) return secType;
+  if (quoteId && quoteId.startsWith('116.')) return '港股';
+  if (quoteId && /^(105|106|107)\./.test(quoteId)) return '美股';
+  if (/^\d{6}$/.test(code || '')) return code.startsWith('6') ? '沪A' : (code.startsWith('30') ? '创业板' : '深A');
+  return secType || '证券';
+}
+
+async function searchEastmoneyCandidates(query) {
+  const url = `https://searchapi.eastmoney.com/api/suggest/get?input=${encodeURIComponent(query)}&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=6`;
+  const sg = await jsonpRequest(url, 'cb', 6500);
+  const rows = sg?.QuotationCodeTable?.Data || [];
+  return rows.map(r => ({
+    quoteId: r.QuoteID,
+    code: r.Code,
+    name: r.Name,
+    market: classifyMarketLabel(r.SecurityTypeName || r.Classify, r.Code, r.QuoteID),
+    source: 'eastmoney'
+  }));
+}
+
+async function searchTencentCandidates(query) {
+  const url = `https://smartbox.gtimg.cn/s3/?v=2&q=${encodeURIComponent(query)}&t=all`;
+  const raw = await loadScriptVar(url, 'v_hint', 5500, 'utf-8');
+  if (!raw || raw === 'N') return [];
+  const items = [];
+  raw.split('^').forEach(seg => {
+    const p = seg.split('~');
+    if (p.length < 4) return;
+    const mkt = p[0], code = p[1], name = p[2];
+    if (!['sh', 'sz', 'hk', 'us'].includes(mkt)) return;
+    const txSym = mkt === 'us' ? `us${code.toUpperCase()}` : `${mkt}${code}`;
+    const qId = mkt === 'sh' ? `1.${code}` : mkt === 'sz' ? `0.${code}` : mkt === 'hk' ? `116.${code}` : null;
+    items.push({
+      quoteId: qId,
+      txSym,
+      code: code.toUpperCase(),
+      name,
+      market: mkt === 'sh' ? '沪A' : mkt === 'sz' ? '深A' : mkt === 'hk' ? '港股' : '美股',
+      source: 'tencent'
+    });
+  });
+  return items.slice(0, 6);
+}
+
+async function fetchEastmoneyDetailAndKline(cand) {
+  const qUrl = `https://push2.eastmoney.com/api/qt/stock/get?fltt=2&invt=2&ut=fa5fd1943c7b386f172d6893dbfba10b&secid=${encodeURIComponent(cand.quoteId)}&fields=f43,f44,f45,f50,f57,f58,f60,f116,f117,f162,f167,f168,f170,f173,f184,f185,f186,f187,f188`;
+  const kUrl = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(cand.quoteId)}&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&end=20500101&lmt=60`;
+  const [qRes, kRes] = await Promise.all([
+    jsonpRequest(qUrl, 'cb', 6500),
+    jsonpRequest(kUrl, 'cb', 6500).catch(() => null)
+  ]);
+  const d = qRes?.data;
   if (!d) return null;
+  const price = safeNum(d.f43) ?? safeNum(d.f60);
+  if (price === null) return null;
+
+  const klines = (kRes?.data?.klines || []).map(line => {
+    const parts = line.split(',');
+    return { date: parts[0], open: +parts[1], close: +parts[2], high: +parts[3], low: +parts[4], vol: +parts[5] };
+  }).filter(k => !isNaN(k.close));
+
+  let tech = null;
+  if (klines.length >= 10) {
+    const closes = klines.map(k => k.close);
+    const avgLast = (n) => {
+      const slice = closes.slice(-Math.min(n, closes.length));
+      return slice.reduce((a, b) => a + b, 0) / slice.length;
+    };
+    const high60 = Math.max(...klines.map(k => k.high), price);
+    const low60 = Math.min(...klines.map(k => k.low), price);
+    const ma3 = avgLast(3), ma5 = avgLast(5), ma6 = avgLast(6), ma10 = avgLast(10), ma12 = avgLast(12), ma20 = avgLast(20), ma24 = avgLast(24);
+    const bbi = (ma3 + ma6 + ma12 + ma24) / 4;
+    tech = {
+      high60: Number(high60.toFixed(2)),
+      low60: Number(low60.toFixed(2)),
+      ma10: Number(ma10.toFixed(2)),
+      ma20: Number(ma20.toFixed(2)),
+      bbi: Number(bbi.toFixed(2)),
+      bullishMa: price >= ma20 && ma5 >= ma20,
+      dd60: Number((((price - high60) / high60) * 100).toFixed(1))
+    };
+  }
+
+  const floatCapYi = safeNum(d.f117) ? Math.round(d.f117 / 1e8) : (safeNum(d.f116) ? Math.round(d.f116 / 1e8) : null);
+  const totalCapYi = safeNum(d.f116) ? Math.round(d.f116 / 1e8) : null;
   return {
-    text: `${d.f58}(${d.f57}) 现价 ${d.f43} · 涨跌 ${d.f170}% · 换手 ${d.f168 ?? '--'}%`,
-    price: d.f43, chg: d.f170, hs: d.f168, lb: d.f50, cap: d.f116 ? Math.round(d.f116 / 1e8) : null
+    name: d.f58 || cand.name,
+    code: d.f57 || cand.code,
+    market: cand.market,
+    quoteId: cand.quoteId,
+    price,
+    chg: safeNum(d.f170),
+    hs: safeNum(d.f168),
+    lb: safeNum(d.f50),
+    cap: floatCapYi,
+    totalCap: totalCapYi,
+    pe: safeNum(d.f162),
+    pb: safeNum(d.f167),
+    roe: safeNum(d.f173),
+    revYoy: safeNum(d.f184),
+    netYoy: safeNum(d.f185),
+    grossMargin: safeNum(d.f186),
+    debtRatio: safeNum(d.f188),
+    tech,
+    text: `${d.f58 || cand.name}(${d.f57 || cand.code}) 现价 ${price} (${safeNum(d.f170) !== null ? (d.f170 >= 0 ? '+' : '') + d.f170 + '%' : '--'})`
   };
 }
 
-async function fetchSingleTicker() {
+async function fetchTencentQuote(txSym, cand) {
+  const varName = `v_${txSym}`;
+  const raw = await loadScriptVar(`https://qt.gtimg.cn/q=${encodeURIComponent(txSym)}`, varName, 5500, 'gbk');
+  if (!raw || typeof raw !== 'string') return null;
+  const p = raw.split('~');
+  const price = parseFloat(p[3]);
+  if (isNaN(price) || price <= 0) return null;
+  const chg = parseFloat(p[32]), hs = parseFloat(p[38]), pe = parseFloat(p[39]), cap = parseFloat(p[44]), totalCap = parseFloat(p[45]), pb = parseFloat(p[46]), lb = parseFloat(p[49]);
+  return {
+    name: p[1] || cand.name,
+    code: p[2] || cand.code,
+    market: cand.market,
+    price,
+    chg: isNaN(chg) ? null : chg,
+    hs: isNaN(hs) ? null : hs,
+    lb: isNaN(lb) ? null : lb,
+    cap: isNaN(cap) ? null : Math.round(cap),
+    totalCap: isNaN(totalCap) ? null : Math.round(totalCap),
+    pe: isNaN(pe) ? null : pe,
+    pb: isNaN(pb) ? null : pb,
+    roe: null, revYoy: null, netYoy: null, grossMargin: null, debtRatio: null, tech: null,
+    text: `${p[1] || cand.name}(${p[2] || cand.code}) 现价 ${price} (${!isNaN(chg) ? (chg >= 0 ? '+' : '') + chg + '%' : '--'})`
+  };
+}
+
+let lastTickerCache = null;
+
+async function lookupLiveTicker(raw, specificCand = null) {
+  const q = (raw || '').trim();
+  const u = q.toUpperCase();
+
+  // 1. Crypto direct check (supports 中文名称与常见币种代码)
+  const cryptoCfg = CRYPTO_ALIAS[q] || CRYPTO_ALIAS[u];
+  if (cryptoCfg && !specificCand) {
+    const [cgId, binSym, label] = cryptoCfg;
+    try {
+      const d = await fetchWithTimeout(`https://api.coingecko.com/api/v3/simple/price?ids=${cgId}&vs_currencies=usd&include_24hr_change=true`, 5500);
+      const price = d?.[cgId]?.usd;
+      if (price) {
+        const chg = d?.[cgId]?.usd_24h_change;
+        const res = {
+          name: label, code: binSym.replace('USDT', ''), market: '数字货币', price: Number(price),
+          chg: typeof chg === 'number' ? Number(chg.toFixed(2)) : null,
+          text: `${label} $${Number(price).toLocaleString()} (24h ${typeof chg === 'number' ? (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%' : '--'})`,
+          candidates: []
+        };
+        lastTickerCache = res;
+        return res;
+      }
+    } catch {}
+    const b = await fetchWithTimeout(`https://api.binance.com/api/v3/ticker/24hr?symbol=${binSym}`, 5500);
+    const price = parseFloat(b.lastPrice), chg = parseFloat(b.priceChangePercent);
+    const res = {
+      name: label, code: binSym.replace('USDT', ''), market: '数字货币', price, chg: Number(chg.toFixed(2)),
+      text: `${label} $${price.toLocaleString()} (24h ${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%)`,
+      candidates: []
+    };
+    lastTickerCache = res;
+    return res;
+  }
+
+  // 2. Search candidates via Eastmoney JSONP -> Tencent JSONP fallback
+  let candidates = specificCand ? [specificCand] : [];
+  let hadNetworkError = false;
+  if (!specificCand) {
+    try {
+      candidates = await searchEastmoneyCandidates(q);
+    } catch { hadNetworkError = true; }
+    if (!candidates.length) {
+      try {
+        candidates = await searchTencentCandidates(q);
+        hadNetworkError = false;
+      } catch { hadNetworkError = true; }
+    }
+  }
+  if (!candidates.length) {
+    const err = new Error(hadNetworkError ? 'NETWORK_FAILED' : 'NOT_FOUND');
+    throw err;
+  }
+
+  const picked = candidates[0];
+  let detail = null;
+  if (picked.quoteId) {
+    try { detail = await fetchEastmoneyDetailAndKline(picked); } catch {}
+  }
+  if (!detail && picked.txSym) {
+    try { detail = await fetchTencentQuote(picked.txSym, picked); } catch {}
+  }
+  if (!detail && /^\d{6}$/.test(picked.code || '')) {
+    const txSym = (picked.code.startsWith('6') ? 'sh' : 'sz') + picked.code;
+    try { detail = await fetchTencentQuote(txSym, picked); } catch {}
+  }
+  if (!detail) throw new Error('QUOTE_FAILED');
+
+  detail.candidates = candidates.slice(0, 5);
+  lastTickerCache = detail;
+  return detail;
+}
+
+function applyTickerToVerifier(res) {
+  if (!res) return;
+  const box = $('ticker-live-result');
+  box.classList.remove('hidden');
+
+  // 1) Auto-fill Technicals (Tab 2: Fibonacci, ENE, Overnight 6-Step, RSI Bug)
+  if (res.price) {
+    $('fib-now').value = res.price;
+    $('rsi-price-test').value = Math.max(1, Math.round(res.price));
+  }
+  if (res.tech) {
+    $('fib-high').value = res.tech.high60;
+    $('fib-low').value = res.tech.low60;
+    $('ene-ma10').value = res.tech.ma10;
+    $('ov-ma').checked = res.tech.bullishMa;
+  }
+  if (typeof res.chg === 'number') $('ov-chg').value = res.chg;
+  if (typeof res.hs === 'number') $('ov-hs').value = res.hs;
+  if (typeof res.lb === 'number') $('ov-lb').value = res.lb;
+  if (typeof res.cap === 'number' && res.cap > 0) $('ov-cap').value = res.cap;
+  updateFibAndEne();
+  updateOvernightScreener();
+  updateRsiBugDemo();
+
+  // 2) Auto-pre-evaluate Fundamentals (Tab 1) using live financial ratios
+  const autoNotes = [];
+  const f6 = document.querySelectorAll('.f6-check');
+  if (typeof res.debtRatio === 'number' && f6[0]) {
+    f6[0].checked = res.debtRatio < 60;
+    autoNotes.push(`资产负债率 ${res.debtRatio.toFixed(1)}%${res.debtRatio >= 60 ? '（偏高，已取消勾选低负债）' : '（健康）'}`);
+  }
+  if (typeof res.roe === 'number') {
+    $('in-roic').value = Number(res.roe.toFixed(1));
+    autoNotes.push(`ROE ${res.roe.toFixed(1)}% 已自动带入效率参考`);
+  }
+  if (typeof res.netYoy === 'number' && f6[4]) {
+    const profitable = (res.pe === null || res.pe > 0) && res.netYoy > -30;
+    f6[4].checked = profitable;
+    if (!profitable) autoNotes.push(`盈利/净利增速承压（净利同比 ${res.netYoy.toFixed(1)}%），已标出提示`);
+  }
+  evalFundamentals();
+
+  // 3) Auto-position Industry 4-Quadrant (Tab 3)
+  if (typeof res.revYoy === 'number' && typeof res.grossMargin === 'number') {
+    let q = 2;
+    if (res.revYoy >= 15 && res.grossMargin >= 25) q = 1;
+    else if (res.revYoy >= 10 && res.grossMargin < 25) q = 2;
+    else if (res.revYoy >= 0 && res.revYoy < 10) q = 3;
+    else if (res.revYoy < 0) q = 4;
+    document.querySelectorAll('.quad-btn').forEach(b => b.style.borderColor = b.dataset.q === String(q) ? 'var(--primary)' : '');
+    $('ai-quad-detail').innerHTML = AI_QUAD_TEXT[q] + `<div class="mt-1.5 text-[var(--primary)]">系统已根据「${res.name}」最新营收同比 (${res.revYoy.toFixed(1)}%) 与毛利率 (${res.grossMargin.toFixed(1)}%) 自动预定位。</div>`;
+  }
+
+  // 4) Render clean scannable Ticker Profile Card + Candidate Switcher
+  const fmt = (v, suffix = '') => (typeof v === 'number' ? `${v.toFixed(v >= 100 ? 0 : 1)}${suffix}` : '--');
+  const chgCls = typeof res.chg === 'number' ? (res.chg > 0 ? 'text-[var(--error)]' : res.chg < 0 ? 'text-[var(--success)]' : '') : '';
+  const chgStr = typeof res.chg === 'number' ? `${res.chg >= 0 ? '+' : ''}${res.chg.toFixed(2)}%` : '--';
+  const metrics = [
+    ['PE-TTM', fmt(res.pe, 'x')],
+    ['市净率 PB', fmt(res.pb, 'x')],
+    ['ROE', fmt(res.roe, '%')],
+    ['资产负债率', fmt(res.debtRatio, '%')],
+    ['营收同比', fmt(res.revYoy, '%')],
+    ['净利同比', fmt(res.netYoy, '%')],
+    ['毛利率', fmt(res.grossMargin, '%')],
+    ['流通市值', res.cap ? `${res.cap}亿` : '--']
+  ].filter(([, v]) => v !== '--');
+
+  const otherCands = (res.candidates || []).filter(c => c.code !== res.code || c.market !== res.market).slice(0, 4);
+  const marketTip = res.market === '港股'
+    ? '港股提醒：港股通扣20%/28%红利税，严防低流动性无跌停仙股及1月/9月解禁峰。'
+    : res.market === '美股'
+    ? '美股提醒：紧盯10年美债折现率与财报毛利率变化，夜盘勿下市价单。'
+    : res.market === '数字货币'
+    ? '加密提醒：处于流动性最外圈、24/7无涨跌停，严禁 ≥3 倍合约，现货严控 ≤10%。'
+    : `A股提醒：当前两市成交额 ${Store.cnVol}万亿${Store.cnVol < 1.5 ? '（破1.5万亿警戒，防范小票流动性补跌）' : ''}；若净现金/商誉/存贷双高未查清，严禁向下补仓。`;
+
+  box.innerHTML = `
+    <div class="sub-surface p-3.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded badge-primary font-semibold">${res.market}</span>
+          <strong class="text-sm text-[var(--foreground)]">${res.name}</strong>
+          <span class="num text-[var(--muted-foreground)]">${res.code}</span>
+          <strong class="num text-base">${res.price}</strong>
+          <span class="num font-semibold ${chgCls}">${chgStr}</span>
+          ${res.tech ? `<span class="px-2 py-0.5 rounded badge-muted num">60日回撤 ${res.tech.dd60}% · BBI ${res.tech.bbi} (${res.price >= res.tech.bbi ? '多头' : '空头'})</span>` : ''}
+        </div>
+        <button type="button" id="close-ticker-card" class="btn btn-ghost !py-0.5 !px-2">收起</button>
+      </div>
+      ${metrics.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">${metrics.map(([k, v]) => `<div class="p-2 rounded bg-[var(--card)] border border-[var(--card-border)]"><div class="text-[11px] text-[var(--muted-foreground)]">${k}</div><div class="num font-semibold mt-0.5">${v}</div></div>`).join('')}</div>` : ''}
+      <div class="text-[var(--muted-foreground)] leading-relaxed">
+        <strong class="text-[var(--primary)]">系统已自动带入：</strong>${res.tech ? '60日高低点/MA10/BBI已填入「②技术与公式」；' : ''}${autoNotes.length ? autoNotes.join('；') + '（现金流、商誉与造假红灯请结合财报复核）。' : '行情已自动填入技术择时面板。'} ${marketTip}
+      </div>
+      ${otherCands.length ? `<div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--card-border)]"><span class="text-[var(--muted-foreground)]">其他匹配：</span>${otherCands.map((c, i) => `<button type="button" class="switch-cand-btn btn btn-ghost !py-0.5 !px-2" data-cidx="${i}">${c.name} (${c.code}·${c.market})</button>`).join('')}</div>` : ''}
+    </div>
+  `;
+
+  $('close-ticker-card').addEventListener('click', () => box.classList.add('hidden'));
+  box.querySelectorAll('.switch-cand-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const target = otherCands[parseInt(btn.dataset.cidx, 10)];
+      if (!target) return;
+      $('ticker-query').value = target.name;
+      await fetchSingleTicker(target);
+    });
+  });
+}
+
+async function fetchSingleTicker(specificCand = null) {
+  const cand = (specificCand && typeof specificCand === 'object' && specificCand.code) ? specificCand : null;
   const raw = ($('ticker-query').value || '').trim();
-  if (!raw) { showToast('请输入代码，例如 600519、00700、NVDA、BTC'); return; }
-  $('ticker-live-result').textContent = '查询中...';
+  if (!raw && !cand) { showToast('请输入标的简称、拼音或代码，如 隆基绿能、00700、NVDA、BTC'); return; }
+  const btn = $('ticker-fetch-btn');
+  const box = $('ticker-live-result');
+  btn.disabled = true;
+  btn.textContent = '查询中...';
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="sub-surface p-3 text-[var(--muted-foreground)]">正在联网检索「${cand ? cand.name : raw}」的实时行情、核心财报与 60 日 K 线...</div>`;
   try {
-    const res = await lookupLiveTicker(raw);
-    if (!res) throw new Error('未找到该标的');
-    $('ticker-live-result').innerHTML = `<span class="text-[var(--success)] font-medium">✓ ${res.text}</span>`;
-    if (res.price) { $('fib-now').value = res.price; $('rsi-price-test').value = Math.round(res.price); updateFibAndEne(); updateRsiBugDemo(); }
-    if (typeof res.chg === 'number') $('ov-chg').value = res.chg;
-    if (typeof res.hs === 'number') $('ov-hs').value = res.hs;
-    if (typeof res.lb === 'number') $('ov-lb').value = res.lb;
-    if (res.cap) $('ov-cap').value = res.cap;
-    updateOvernightScreener();
-    showToast(`已带入 ${raw.toUpperCase()} 实时数据`);
-  } catch {
-    $('ticker-live-result').innerHTML = `<span class="text-[var(--warning)]">预览环境无法直连外网，可直接用下方预设或手动输入参数</span>`;
+    const res = await lookupLiveTicker(raw, cand);
+    applyTickerToVerifier(res);
+    showToast(`已带入 ${res.name} (${res.code}) 实时行情与三页体检参数`);
+  } catch (err) {
+    if (err && err.message === 'NOT_FOUND') {
+      box.innerHTML = `<div class="sub-surface p-3 text-[var(--warning)]">未找到「${raw}」对应的股票或币种。请检查名称拼写，或尝试直接输入代码（如 601012 / 00700 / NVDA / BTC）。</div>`;
+    } else {
+      box.innerHTML = `<div class="sub-surface p-3 text-[var(--warning)]">暂未连上实时行情接口（可能是网络波动或当前页面安全策略拦截了外部脚本）。您可以稍后重试，或点击下方案例/手动输入参数验算。</div>`;
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '查询带入';
   }
 }
 
@@ -2767,8 +3199,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.quick-filter-pill').forEach(p => p.addEventListener('click', () => setRuleFilter(p.dataset.quickFilter)));
 
   // Page 2 events
-  $('ticker-fetch-btn').addEventListener('click', fetchSingleTicker);
-  $('ticker-query').addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchSingleTicker(); });
+  $('ticker-fetch-btn').addEventListener('click', () => fetchSingleTicker(null));
+  $('ticker-query').addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchSingleTicker(null); });
   document.querySelectorAll('.f6-check, .fraud-flag, #in-roic, #in-wacc').forEach(el => {
     el.addEventListener('input', evalFundamentals); el.addEventListener('change', evalFundamentals);
   });
