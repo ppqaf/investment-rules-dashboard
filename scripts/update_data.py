@@ -186,14 +186,15 @@ def main() -> None:
     sources: list[dict[str, str]] = []
     ok_sources = 0
 
-    # 1. Eastmoney Push2: A-Share (SH + Total Turnover) & HK (HSI/HSTECH)
+    # 1. Eastmoney Push2: A-Share (SH 1.000001 + Full SZ 0.399106 Total Turnover) & HK (HSI/HSTECH)
     em_cn_ok = False
     try:
         u1 = (
             "https://push2.eastmoney.com/api/qt/ulist.np/get"
-            "?fltt=2&invt=2&fields=f2,f3,f6,f12&secids=1.000001,0.399001,100.HSI,124.HSTECH"
+            "?fltt=2&invt=2&np=1&fields=f2,f3,f6,f12&secids=1.000001,0.399106,100.HSI,124.HSTECH"
         )
-        diff = (http_get_json(u1, timeout=12).get("data") or {}).get("diff") or []
+        raw_diff = (http_get_json(u1, timeout=12).get("data") or {}).get("diff") or []
+        diff = raw_diff if isinstance(raw_diff, list) else list(raw_diff.values())
         sh_amt = sz_amt = 0.0
         for it in diff:
             code = str(it.get("f12", ""))
@@ -202,7 +203,7 @@ def main() -> None:
                 if isinstance(f2, (int, float)):
                     m["sh"] = round(f2)
                 sh_amt = float(it.get("f6") or 0)
-            elif code == "399001":
+            elif code == "399106":
                 sz_amt = float(it.get("f6") or 0)
             elif code == "HSI" and isinstance(f2, (int, float)):
                 m["hsi"] = round(f2)
@@ -210,6 +211,19 @@ def main() -> None:
                 m["hstech"] = round(f2)
         if sh_amt + sz_amt > 1e11:
             m["cnVol"] = round((sh_amt + sz_amt) / 1e12, 2)
+            # Determine if A-share is currently intraday or closed (CST)
+            wd = now_cst.weekday()
+            hm = now_cst.hour * 60 + now_cst.minute
+            if wd < 5 and ((570 <= hm < 690) or (780 <= hm < 900)):
+                elapsed = (hm - 570) if hm < 690 else (120 + hm - 780)
+                est = round(m["cnVol"] * (240.0 / max(15, elapsed)), 2)
+                m["cnVolStatus"] = "intraday"
+                m["cnVolEst"] = est
+                m["cnVolNote"] = f"盘中截至 {now_cst.strftime('%H:%M')} 累计（推算全天约 {est:.2f}万亿）"
+            else:
+                m["cnVolStatus"] = "closed"
+                m["cnVolEst"] = m["cnVol"]
+                m["cnVolNote"] = f"沪深两市全天收盘（更新于 {now_cst.strftime('%m-%d %H:%M')}）"
         em_cn_ok = bool(diff)
     except Exception:
         pass
@@ -217,13 +231,13 @@ def main() -> None:
     if em_cn_ok:
         ok_sources += 1
         sources.append({
-            "name": "东方财富 (A股成交额/港指)",
+            "name": "东方财富 (沪深全市场成交/港指)",
             "status": "ok",
-            "detail": f"上证 {m['sh']} · 两市 {m['cnVol']}万亿 · 恒指 {m['hsi']:,}",
+            "detail": f"上证 {m['sh']} · 沪深两市 {m['cnVol']}万亿（{m.get('cnVolNote', '全天')}）· 恒指 {m['hsi']:,}",
         })
     else:
         sources.append({
-            "name": "东方财富 (A股成交额/港指)",
+            "name": "东方财富 (沪深全市场成交/港指)",
             "status": "err",
             "detail": "本轮请求超时，保留上次快照",
         })
