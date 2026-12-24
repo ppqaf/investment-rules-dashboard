@@ -2384,14 +2384,15 @@ async function searchTencentCandidates(query) {
   raw.split('^').forEach(seg => {
     const p = seg.split('~');
     if (p.length < 4) return;
-    const mkt = p[0], code = p[1], name = p[2];
+    const mkt = p[0], rawCode = p[1], name = p[2];
     if (!['sh', 'sz', 'hk', 'us'].includes(mkt)) return;
-    const txSym = mkt === 'us' ? `us${code.toUpperCase()}` : `${mkt}${code}`;
-    const qId = mkt === 'sh' ? `1.${code}` : mkt === 'sz' ? `0.${code}` : mkt === 'hk' ? `116.${code}` : null;
+    const baseCode = mkt === 'us' ? rawCode.split('.')[0].toUpperCase() : rawCode.toUpperCase();
+    const txSym = mkt === 'us' ? `us${baseCode}` : `${mkt}${baseCode}`;
+    const qId = mkt === 'sh' ? `1.${baseCode}` : mkt === 'sz' ? `0.${baseCode}` : mkt === 'hk' ? `116.${baseCode}` : null;
     items.push({
       quoteId: qId,
       txSym,
-      code: code.toUpperCase(),
+      code: baseCode,
       name,
       market: mkt === 'sh' ? '沪A' : mkt === 'sz' ? '深A' : mkt === 'hk' ? '港股' : '美股',
       source: 'tencent'
