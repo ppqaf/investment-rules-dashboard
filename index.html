@@ -570,7 +570,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base font-semibold m-0">这家公司安不安全？（基本面六要素 + 造假红灯）</h2>
-                <p class="text-xs text-muted m-0 mt-0.5">查询个股后系统会自动预填负债与盈利项；<strong>没通过体检的股票，跌了也绝不能往下补仓</strong></p>
+                <p class="text-xs text-muted m-0 mt-0.5">查询个股后系统会自动抓取最新三大财报，<strong>逐项替你打 ✅/❌ 并用大白话写清原因</strong>（支持手动纠正）；没通过体检的股票，跌了也绝不能往下补仓</p>
               </div>
               <div class="flex flex-wrap gap-1.5">
                 <button type="button" data-case="nvda" class="case-preset-btn btn btn-ghost btn-sm">示例：优质龙头</button>
@@ -579,39 +579,45 @@
               </div>
             </div>
 
+            <!-- Auto-Audit Status Bar (Only shown after querying a stock or loading a preset) -->
+            <div id="audit-summary-bar" class="hidden sub-surface px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div id="audit-summary-text" class="leading-relaxed"></div>
+              <button id="restore-audit-btn" type="button" class="btn btn-ghost btn-sm hidden">恢复系统判断</button>
+            </div>
+
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-7 space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="20" data-name="负债安全" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">1. 欠债不多（负债率健康）</span><span id="f6-tag-0" class="badge badge-muted">默认</span></div><div class="text-muted mt-0.5">没有高息短债压顶，加息期不容易爆雷</div></div>
+                  <label id="f6-card-0" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="0" data-weight="20" data-name="负债安全" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">1. 欠债不多（负债率健康）</span><span id="f6-tag-0" class="badge badge-muted">默认</span></div><div id="f6-reason-0" class="text-muted mt-1 leading-relaxed">没有高息短债压顶，加息期不容易爆雷</div></div>
                   </label>
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="20" data-name="手里有净现金" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">2. 手里有真现金（现金&gt;有息债）</span><span id="f6-tag-1" class="badge badge-muted">待查财报</span></div><div class="text-muted mt-0.5">弱市时有底气回购和分红</div></div>
+                  <label id="f6-card-1" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="1" data-weight="20" data-name="手里有净现金" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">2. 手里有真现金（现金&gt;有息债）</span><span id="f6-tag-1" class="badge badge-muted">查股自动算</span></div><div id="f6-reason-1" class="text-muted mt-1 leading-relaxed">弱市时有底气回购和分红</div></div>
                   </label>
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="18" data-name="自由现金流为正" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">3. 赚回来的是真钱（自由现金流）</span><span id="f6-tag-2" class="badge badge-muted">待查财报</span></div><div class="text-muted mt-0.5">不是靠欠条和应收账款撑出来的纸面利润</div></div>
+                  <label id="f6-card-2" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="2" data-weight="18" data-name="自由现金流为正" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">3. 赚回来的是真钱（自由现金流）</span><span id="f6-tag-2" class="badge badge-muted">查股自动算</span></div><div id="f6-reason-2" class="text-muted mt-1 leading-relaxed">不是靠欠条和应收账款撑出来的纸面利润</div></div>
                   </label>
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="14" data-name="花钱克制" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">4. 花钱有节制（费用率稳定）</span><span id="f6-tag-3" class="badge badge-muted">待查财报</span></div><div class="text-muted mt-0.5">管理层不乱花股东钱，研发踏实</div></div>
+                  <label id="f6-card-3" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="3" data-weight="14" data-name="花钱克制" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">4. 花钱有节制（费用率稳定）</span><span id="f6-tag-3" class="badge badge-muted">查股自动算</span></div><div id="f6-reason-3" class="text-muted mt-1 leading-relaxed">管理层不乱花股东钱，研发踏实</div></div>
                   </label>
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="14" data-name="主业真赚钱" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">5. 靠主业持续赚钱（扣非利润）</span><span id="f6-tag-4" class="badge badge-muted">默认</span></div><div class="text-muted mt-0.5">不靠卖楼或一次性政府补贴粉饰业绩</div></div>
+                  <label id="f6-card-4" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="4" data-weight="14" data-name="主业真赚钱" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">5. 靠主业持续赚钱（扣非利润）</span><span id="f6-tag-4" class="badge badge-muted">默认</span></div><div id="f6-reason-4" class="text-muted mt-1 leading-relaxed">不靠卖楼或一次性政府补贴粉饰业绩</div></div>
                   </label>
-                  <label class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
-                    <input type="checkbox" class="f6-check mt-0.5" data-weight="14" data-name="净资产扎实" checked />
-                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">6. 家底扎实（商誉占比不高）</span><span id="f6-tag-5" class="badge badge-muted">待查财报</span></div><div class="text-muted mt-0.5">没有高溢价乱并购留下的商誉减值地雷</div></div>
+                  <label id="f6-card-5" class="sub-surface p-3 flex items-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="f6-check mt-0.5" data-idx="5" data-weight="14" data-name="净资产扎实" checked />
+                    <div class="flex-1 min-w-0"><div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">6. 家底扎实（商誉占比不高）</span><span id="f6-tag-5" class="badge badge-muted">查股自动算</span></div><div id="f6-reason-5" class="text-muted mt-1 leading-relaxed">没有高溢价乱并购留下的商誉减值地雷</div></div>
                   </label>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="grid grid-cols-1 gap-3 text-xs">
                   <div class="sub-surface p-3 space-y-2">
                     <div class="font-semibold">赚钱效率够不够覆盖资金成本？</div>
-                    <div id="roic-sub-hint" class="text-[11px] text-muted">查股后系统按该市场国债利率、个股60日波动与负债结构自动估算（可手改）</div>
+                    <div id="roic-sub-hint" class="text-[11px] text-muted">查股后系统按财报真实回报率、该市场国债利率、个股60日波动与负债结构自动估算（可手改）</div>
                     <div class="flex gap-2">
                       <label class="flex-1"><span id="roic-field-label">赚钱回报率 %</span><input id="in-roic" type="number" step="0.1" value="18.5" class="input-field num mt-1" /></label>
                       <label class="flex-1"><span id="wacc-field-label">估算资金成本 %</span><input id="in-wacc" type="number" step="0.1" value="7.5" class="input-field num mt-1" /></label>
@@ -619,12 +625,41 @@
                     <div id="roic-verdict" class="text-xs font-medium"></div>
                     <div id="wacc-basis" class="text-[11px] text-muted leading-relaxed pt-1 border-t">默认示例参考值；在上方查询任意个股后，将按该市场实时10年国债利率 + 个股波动率 + 负债率自动重算。</div>
                   </div>
-                  <div class="sub-surface p-3 space-y-1.5">
-                    <div class="font-semibold text-error">造假排雷四红灯（中任意一条直接淘汰）</div>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="fraud-flag" data-label="存贷双高" /><span>账面躺着大笔钱却还借高息短债（存贷双高）</span></label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="fraud-flag" data-label="应收/存货暴增" /><span>欠条(应收)或库存增速超过营收 1.5 倍</span></label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="fraud-flag" data-label="其他应收异常" /><span>其他应收款或预付款莫名暴增</span></label>
-                    <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="fraud-flag" data-label="在建工程不转固" /><span>厂房建了很多年一直不转固定资产（拖延折旧）</span></label>
+                  <div class="sub-surface p-3 space-y-2.5">
+                    <div>
+                      <div class="font-semibold text-error">造假排雷四红灯（中任意一条直接淘汰）</div>
+                      <div class="text-[11px] text-muted mt-0.5">查股后系统自动筛查财报替你判断（✅安全 / ❌触发红灯）；如发现最新利空公告，可随时点击勾选手动纠正</div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label id="ff-card-0" class="p-2.5 rounded-lg bg-card flex items-start gap-2 cursor-pointer" style="border:1px solid var(--card-border)">
+                        <input type="checkbox" class="fraud-flag mt-0.5" data-idx="0" data-label="存贷双高" />
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">账面有大钱还借高息债</span><span id="ff-tag-0" class="badge badge-muted">查股自动筛</span></div>
+                          <div id="ff-reason-0" class="text-[11px] text-muted mt-1 leading-relaxed">存贷双高：货币资金与有息负债同时异常高企</div>
+                        </div>
+                      </label>
+                      <label id="ff-card-1" class="p-2.5 rounded-lg bg-card flex items-start gap-2 cursor-pointer" style="border:1px solid var(--card-border)">
+                        <input type="checkbox" class="fraud-flag mt-0.5" data-idx="1" data-label="应收/存货暴增" />
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">欠条/库存跑赢营收1.5倍</span><span id="ff-tag-1" class="badge badge-muted">查股自动筛</span></div>
+                          <div id="ff-reason-1" class="text-[11px] text-muted mt-1 leading-relaxed">警惕赊销压货、靠打白条撑出来的纸面业绩</div>
+                        </div>
+                      </label>
+                      <label id="ff-card-2" class="p-2.5 rounded-lg bg-card flex items-start gap-2 cursor-pointer" style="border:1px solid var(--card-border)">
+                        <input type="checkbox" class="fraud-flag mt-0.5" data-idx="2" data-label="其他应收异常" />
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">其他应收或预付款暴增</span><span id="ff-tag-2" class="badge badge-muted">查股自动筛</span></div>
+                          <div id="ff-reason-2" class="text-[11px] text-muted mt-1 leading-relaxed">警惕大股东违规占资或通过预付款套取资金</div>
+                        </div>
+                      </label>
+                      <label id="ff-card-3" class="p-2.5 rounded-lg bg-card flex items-start gap-2 cursor-pointer" style="border:1px solid var(--card-border)">
+                        <input type="checkbox" class="fraud-flag mt-0.5" data-idx="3" data-label="在建工程不转固" />
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-1"><span class="font-semibold">在建工程长期不转固定资产</span><span id="ff-tag-3" class="badge badge-muted">查股自动筛</span></div>
+                          <div id="ff-reason-3" class="text-[11px] text-muted mt-1 leading-relaxed">厂房长期挂账不转固，警惕拖延折旧虚增利润</div>
+                        </div>
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1800,6 +1835,7 @@ function jsonpRequest(url, cbParam = 'cb', timeout = 6500) {
     const clean = () => { if (s.parentNode) s.parentNode.removeChild(s); try { delete window[cbName]; } catch { window[cbName] = undefined; } };
     const tm = setTimeout(() => { if (!done) { done = true; clean(); reject(new Error('TIMEOUT')); } }, timeout);
     window[cbName] = (d) => { if (!done) { done = true; clearTimeout(tm); clean(); resolve(d); } };
+    s.onload = () => setTimeout(() => { if (!done) { done = true; clearTimeout(tm); clean(); reject(new Error('NO_CB')); } }, 60);
     s.onerror = () => { if (!done) { done = true; clearTimeout(tm); clean(); reject(new Error('ERR')); } };
     s.src = `${url}${sep}${cbParam}=${cbName}`; s.async = true;
     document.head.appendChild(s);
@@ -1979,10 +2015,509 @@ async function searchTencent(q) {
   return res.slice(0, 6);
 }
 
+// ---- Live Multi-Market Financial Statement Fetcher (A-Share / HK / US via Zero-CORS JSONP) ----
+const FIN_NUM = (v) => {
+  if (typeof v === 'number' && isFinite(v)) return v;
+  if (typeof v === 'string' && v.trim() && !/^(-+|--|null|NaN)$/i.test(v.trim())) {
+    const n = Number(v);
+    if (isFinite(n)) return n;
+  }
+  return null;
+};
+
+function fmtFinAmt(v, unit = '元') {
+  if (v === null || v === undefined || !isFinite(v)) return '--';
+  const sign = v < 0 ? '-' : '';
+  const a = Math.abs(v);
+  if (a >= 1e8) return `${sign}${(a / 1e8).toFixed(a >= 1e10 ? 1 : 2)}亿${unit}`;
+  if (a >= 1e4) return `${sign}${(a / 1e4).toFixed(0)}万${unit}`;
+  return `${sign}${Math.round(a)}${unit}`;
+}
+
+function fmtPctSign(v) {
+  if (v === null || v === undefined || !isFinite(v)) return '--';
+  return `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`;
+}
+
+function normCurrencyUnit(raw, market) {
+  const s = String(raw || '').toUpperCase();
+  if (s.includes('USD') || s.includes('美元')) return '美元';
+  if (s.includes('HKD') || s.includes('港元') || s.includes('港币')) return '港元';
+  if (s.includes('CNY') || s.includes('RMB') || s.includes('人民币')) return '元';
+  if (market === '美股') return '美元';
+  if (market === '港股') return '港元';
+  return '元';
+}
+
+function formatReportLabel(row) {
+  if (!row) return '最新财报';
+  if (row.REPORT_DATE_NAME) return String(row.REPORT_DATE_NAME);
+  if (row.REPORT) return String(row.REPORT);
+  const d = String(row.REPORT_DATE || '').slice(0, 10);
+  if (!d) return '最新财报';
+  const y = d.slice(0, 4), md = d.slice(5, 10);
+  if (md === '12-31') return `${y}年报`;
+  if (md === '09-30') return `${y}三季报`;
+  if (md === '06-30') return `${y}中报`;
+  if (md === '03-31') return `${y}一季报`;
+  return row.REPORT_TYPE ? `${y} ${row.REPORT_TYPE}` : d;
+}
+
+async function fetchEmDatacenter(reportName, filter, opts = {}) {
+  const {
+    hosts = [
+      'https://datacenter.eastmoney.com/securities/api/data/v1/get',
+      'https://datacenter-web.eastmoney.com/api/data/v1/get'
+    ],
+    sortColumns = 'REPORT_DATE',
+    sortTypes = '-1',
+    pageSize = 8,
+    columns = 'ALL',
+    source = 'WEB',
+    client = 'WEB'
+  } = opts;
+  const qs = `reportName=${encodeURIComponent(reportName)}&columns=${encodeURIComponent(columns)}&filter=${encodeURIComponent(filter)}&pageNumber=1&pageSize=${pageSize}&sortTypes=${encodeURIComponent(sortTypes)}&sortColumns=${encodeURIComponent(sortColumns)}&source=${encodeURIComponent(source)}&client=${encodeURIComponent(client)}`;
+  for (const h of hosts) {
+    const u = `${h}?${qs}`;
+    try {
+      const d = await jsonpRequest(u, 'callback', 5500);
+      const rows = d?.result?.data;
+      if (Array.isArray(rows) && rows.length) return rows;
+    } catch {}
+    try {
+      const d = await fetchWithTimeout(u, 4500);
+      const rows = d?.result?.data;
+      if (Array.isArray(rows) && rows.length) return rows;
+    } catch {}
+  }
+  return [];
+}
+
+function findSameSeasonPrior(rows, latestRow) {
+  if (!Array.isArray(rows) || rows.length < 2 || !latestRow) return null;
+  const d0 = String(latestRow.REPORT_DATE || latestRow.reportDate || '').slice(0, 10);
+  if (d0.length < 10) return rows[1] || null;
+  const targetYear = String(Number(d0.slice(0, 4)) - 1);
+  const md = d0.slice(5, 10);
+  const exact = rows.slice(1).find(r => {
+    const d = String(r.REPORT_DATE || r.reportDate || '').slice(0, 10);
+    return d.startsWith(`${targetYear}-${md}`);
+  });
+  if (exact) return exact;
+  // Fallback for non-calendar fiscal year companies: find row roughly 11–13 months earlier
+  const t0 = Date.parse(d0);
+  if (!isNaN(t0)) {
+    const near = rows.slice(1).find(r => {
+      const t = Date.parse(String(r.REPORT_DATE || r.reportDate || '').slice(0, 10));
+      const days = (t0 - t) / 86400000;
+      return days >= 320 && days <= 410;
+    });
+    if (near) return near;
+  }
+  return null;
+}
+
+function calcYoyPct(curr, prev) {
+  if (curr === null || prev === null || prev <= 0) return null;
+  return ((curr - prev) / prev) * 100;
+}
+
+function pivotLongFinRows(rows, itemKey) {
+  const byKey = new Map();
+  for (const r of rows || []) {
+    const reportDate = String(r.REPORT_DATE || '').slice(0, 10);
+    if (!reportDate) continue;
+    const dtc = String(r.DATE_TYPE_CODE || '');
+    const rtype = String(r.REPORT_TYPE || '');
+    const isQOnly = rtype.includes('单季') || dtc === '003' || dtc === '006';
+    const k = `${reportDate}|${dtc}`;
+    let b = byKey.get(k);
+    if (!b) {
+      b = { reportDate, REPORT_DATE: reportDate, REPORT_TYPE: rtype, REPORT: r.REPORT || '', CURRENCY: r.CURRENCY || r.CURRENCY_ABBR || '', isQOnly, items: new Map() };
+      byKey.set(k, b);
+    }
+    const nm = String(r[itemKey] || '').trim();
+    if (nm) b.items.set(nm, FIN_NUM(r.AMOUNT));
+  }
+  const byDate = new Map();
+  for (const b of byKey.values()) {
+    const ex = byDate.get(b.reportDate);
+    if (!ex || (ex.isQOnly && !b.isQOnly) || (ex.isQOnly === b.isQOnly && b.items.size > ex.items.size)) {
+      byDate.set(b.reportDate, b);
+    }
+  }
+  return [...byDate.values()].sort((a, b) => b.reportDate.localeCompare(a.reportDate));
+}
+
+function pickFromMap(map, keys) {
+  if (!map) return null;
+  for (const k of keys) {
+    if (map.has(k) && map.get(k) !== null) return map.get(k);
+  }
+  return null;
+}
+
+function sumFromMap(map, keyGroups) {
+  if (!map) return { sum: 0, found: false };
+  let sum = 0, found = false;
+  for (const grp of keyGroups) {
+    const v = pickFromMap(map, grp);
+    if (v !== null) { sum += v; found = true; }
+  }
+  return { sum, found };
+}
+
+async function fetchEastmoneyFinancials(cand) {
+  if (!cand || !cand.code || cand.market === '数字货币') return null;
+  const code = String(cand.code).trim();
+  const isA = /^(沪A|深A|创业板|科创板|北A|A)/.test(cand.market || '') || (/^\d{6}$/.test(code) && cand.market !== '港股' && cand.market !== '美股');
+  const isHK = cand.market === '港股';
+  const isUS = cand.market === '美股';
+
+  // 1. A-Share Full F10 Three Statements + Main Indicators
+  if (isA && /^\d{6}$/.test(code)) {
+    const sfx = code.startsWith('6') ? 'SH' : ((code.startsWith('8') || code.startsWith('4') || code.startsWith('92')) ? 'BJ' : 'SZ');
+    const secucode = `${code}.${sfx}`;
+    const fltSecu = `(SECUCODE="${secucode}")`;
+    const fltCode = `(SECURITY_CODE="${code}")`;
+
+    const [mainRows, balPrimary, incPrimary, cfPrimary] = await Promise.all([
+      fetchEmDatacenter('RPT_F10_FINANCE_MAINFINADATA', fltSecu, { pageSize: 8, source: 'HSF10', client: 'PC' }),
+      fetchEmDatacenter('RPT_F10_FINANCE_GBALANCE', fltSecu, { pageSize: 8, source: 'HSF10', client: 'PC' }),
+      fetchEmDatacenter('RPT_F10_FINANCE_GINCOME', fltSecu, { pageSize: 8, source: 'HSF10', client: 'PC' }),
+      fetchEmDatacenter('RPT_F10_FINANCE_GCASHFLOW', fltSecu, { pageSize: 8, source: 'HSF10', client: 'PC' })
+    ]);
+
+    // Fallback to datacenter-web summary reports if general-enterprise F10 returned empty (e.g., banks/insurers/brokers or route hiccup)
+    const [balRows, incRows, cfRows] = await Promise.all([
+      balPrimary.length ? balPrimary : fetchEmDatacenter('RPT_DMSK_FN_BALANCE', fltCode, { pageSize: 8, hosts: ['https://datacenter-web.eastmoney.com/api/data/v1/get'] }),
+      incPrimary.length ? incPrimary : fetchEmDatacenter('RPT_DMSK_FN_INCOME', fltCode, { pageSize: 8, hosts: ['https://datacenter-web.eastmoney.com/api/data/v1/get'] }),
+      cfPrimary.length ? cfPrimary : fetchEmDatacenter('RPT_DMSK_FN_CASHFLOW', fltCode, { pageSize: 8, hosts: ['https://datacenter-web.eastmoney.com/api/data/v1/get'] })
+    ]);
+
+    if (!mainRows.length && !balRows.length && !incRows.length && !cfRows.length) return null;
+
+    const m0 = mainRows[0] || null;
+    const b0 = balRows[0] || null, bYoy = findSameSeasonPrior(balRows, b0);
+    const i0 = incRows[0] || null, iYoy = findSameSeasonPrior(incRows, i0);
+    const c0 = cfRows[0] || null;
+
+    const orgType = String(m0?.ORG_TYPE || b0?.ORG_TYPE || '');
+    const isFinancial = /银行|保险|证券|券商|信托/.test(orgType) || /银行|保险|证券|信托|人寿|平安|太保|招行|工行|建行|农行|中行|交行|邮储|兴业|浦发|中信|券商|财险/.test(cand.name || '');
+
+    const totalAssets = FIN_NUM(b0?.TOTAL_ASSETS);
+    const totalLiab = FIN_NUM(b0?.TOTAL_LIABILITIES);
+    const totalEquity = FIN_NUM(b0?.TOTAL_EQUITY);
+    const parentEquity = FIN_NUM(b0?.TOTAL_PARENT_EQUITY) ?? totalEquity;
+    const debtRatio = FIN_NUM(m0?.ZCFZL) ?? FIN_NUM(b0?.DEBT_ASSET_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
+
+    const monetaryFunds = FIN_NUM(b0?.MONETARYFUNDS);
+    const tradeFin = FIN_NUM(b0?.TRADE_FINASSET_NOTFVTPL) ?? FIN_NUM(b0?.TRADE_FINASSET) ?? 0;
+    const cash = monetaryFunds !== null ? monetaryFunds + Math.max(0, tradeFin) : null;
+
+    const isFullF10Bal = balPrimary.length > 0;
+    const debtFields = ['SHORT_LOAN', 'NONCURRENT_LIAB_1YEAR', 'LONG_LOAN', 'BOND_PAYABLE', 'SHORT_BOND_PAYABLE', 'LEASE_LIAB'];
+    let interestDebt = 0, anyDebtField = false;
+    if (b0) {
+      for (const k of debtFields) {
+        if (k in b0) anyDebtField = true;
+        const v = FIN_NUM(b0[k]);
+        if (v !== null && v > 0) interestDebt += v;
+      }
+    }
+    const hasDebtDetail = isFullF10Bal || anyDebtField;
+
+    // Goodwill (if absent from fallback summary table, query dedicated goodwill endpoint)
+    let hasGoodwillField = b0 ? ('GOODWILL' in b0) : false;
+    let goodwill = FIN_NUM(b0?.GOODWILL);
+    if (isFullF10Bal && goodwill === null) { goodwill = 0; hasGoodwillField = true; }
+    if (!hasGoodwillField) {
+      const gwRows = await fetchEmDatacenter('RPT_GOODWILL_STOCKDETAILS', fltCode, {
+        pageSize: 2, hosts: ['https://datacenter-web.eastmoney.com/api/data/v1/get']
+      });
+      if (gwRows.length) {
+        goodwill = FIN_NUM(gwRows[0]?.GOODWILL) ?? 0;
+        hasGoodwillField = true;
+      }
+    }
+
+    const receivables = FIN_NUM(b0?.ACCOUNTS_RECE) ?? FIN_NUM(b0?.NOTE_ACCOUNTS_RECE);
+    const prevRece = FIN_NUM(bYoy?.ACCOUNTS_RECE) ?? FIN_NUM(bYoy?.NOTE_ACCOUNTS_RECE);
+    const receivablesYoy = FIN_NUM(b0?.ACCOUNTS_RECE_YOY) ?? FIN_NUM(b0?.NOTE_ACCOUNTS_RECE_YOY) ?? calcYoyPct(receivables, prevRece);
+
+    const inventory = FIN_NUM(b0?.INVENTORY);
+    const prevInv = FIN_NUM(bYoy?.INVENTORY);
+    const inventoryYoy = FIN_NUM(b0?.INVENTORY_YOY) ?? calcYoyPct(inventory, prevInv);
+
+    const otherRece = FIN_NUM(b0?.TOTAL_OTHER_RECE) ?? FIN_NUM(b0?.OTHER_RECE);
+    const prevOtherRece = FIN_NUM(bYoy?.TOTAL_OTHER_RECE) ?? FIN_NUM(bYoy?.OTHER_RECE);
+    const otherReceYoy = FIN_NUM(b0?.TOTAL_OTHER_RECE_YOY) ?? FIN_NUM(b0?.OTHER_RECE_YOY) ?? calcYoyPct(otherRece, prevOtherRece);
+
+    const prepayment = FIN_NUM(b0?.PREPAYMENT);
+    const prevPrepay = FIN_NUM(bYoy?.PREPAYMENT);
+    const prepaymentYoy = FIN_NUM(b0?.PREPAYMENT_YOY) ?? calcYoyPct(prepayment, prevPrepay);
+
+    const cip = FIN_NUM(b0?.CIP) ?? (isFullF10Bal ? 0 : null);
+    const prevCip = FIN_NUM(bYoy?.CIP);
+    const fixedAsset = FIN_NUM(b0?.FIXED_ASSET);
+
+    const revenue = FIN_NUM(i0?.TOTAL_OPERATE_INCOME) ?? FIN_NUM(i0?.OPERATE_INCOME) ?? FIN_NUM(m0?.TOTALOPERATEREVE);
+    const prevRevenue = FIN_NUM(iYoy?.TOTAL_OPERATE_INCOME) ?? FIN_NUM(iYoy?.OPERATE_INCOME);
+    const revenueYoy = FIN_NUM(m0?.TOTALOPERATEREVETZ) ?? FIN_NUM(i0?.TOTAL_OPERATE_INCOME_YOY) ?? FIN_NUM(i0?.TOI_RATIO) ?? calcYoyPct(revenue, prevRevenue);
+
+    const saleExp = FIN_NUM(i0?.SALE_EXPENSE), manageExp = FIN_NUM(i0?.MANAGE_EXPENSE), researchExp = FIN_NUM(i0?.RESEARCH_EXPENSE);
+    const prevSaleExp = FIN_NUM(iYoy?.SALE_EXPENSE), prevManageExp = FIN_NUM(iYoy?.MANAGE_EXPENSE), prevResearchExp = FIN_NUM(iYoy?.RESEARCH_EXPENSE);
+    const hasOpEx = revenue > 0 && (saleExp !== null || manageExp !== null);
+    const opExRatio = hasOpEx ? (((saleExp || 0) + (manageExp || 0) + (researchExp || 0)) / revenue) * 100 : null;
+    const sgaRatio = hasOpEx ? (((saleExp || 0) + (manageExp || 0)) / revenue) * 100 : null;
+    const rdRatio = (revenue > 0 && researchExp !== null) ? (researchExp / revenue) * 100 : null;
+    const hasPrevOpEx = prevRevenue > 0 && (prevSaleExp !== null || prevManageExp !== null);
+    const prevOpExRatio = hasPrevOpEx ? (((prevSaleExp || 0) + (prevManageExp || 0) + (prevResearchExp || 0)) / prevRevenue) * 100 : null;
+    const prevSgaRatio = hasPrevOpEx ? (((prevSaleExp || 0) + (prevManageExp || 0)) / prevRevenue) * 100 : null;
+
+    const interestExpense = FIN_NUM(i0?.FE_INTEREST_EXPENSE);
+    const interestIncome = FIN_NUM(i0?.FE_INTEREST_INCOME);
+    const netProfit = FIN_NUM(m0?.PARENTNETPROFIT) ?? FIN_NUM(i0?.PARENT_NETPROFIT);
+    const netProfitYoy = FIN_NUM(m0?.PARENTNETPROFITTZ) ?? FIN_NUM(i0?.PARENT_NETPROFIT_YOY) ?? FIN_NUM(i0?.PARENT_NETPROFIT_RATIO);
+    const deductProfit = FIN_NUM(m0?.KCFJCXSYJLR) ?? FIN_NUM(i0?.DEDUCT_PARENT_NETPROFIT);
+    const deductProfitYoy = FIN_NUM(m0?.KCFJCXSYJLRTZ) ?? FIN_NUM(i0?.DEDUCT_PARENT_NETPROFIT_YOY);
+
+    const ocf = FIN_NUM(c0?.NETCASH_OPERATE);
+    const capexRaw = FIN_NUM(c0?.CONSTRUCT_LONG_ASSET);
+    const capex = capexRaw !== null ? Math.abs(capexRaw) : null;
+    const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
+
+    const roic = FIN_NUM(m0?.ROIC);
+    const roe = FIN_NUM(m0?.ROEJQ);
+
+    return {
+      ok: true, source: isFullF10Bal ? '东财F10三大报表' : '东财财报中心',
+      reportLabel: formatReportLabel(m0 || b0 || i0 || c0),
+      unit: '元', isFinancial,
+      totalAssets, totalLiab, totalEquity, parentEquity, debtRatio,
+      monetaryFunds, cash, interestDebt, hasDebtDetail,
+      goodwill, hasGoodwillField,
+      receivables, receivablesYoy, inventory, inventoryYoy,
+      otherRece, otherReceYoy, prepayment, prepaymentYoy,
+      cip, prevCip, fixedAsset,
+      revenue, revenueYoy, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
+      interestExpense, interestIncome,
+      netProfit, netProfitYoy, deductProfit, deductProfitYoy,
+      ocf, capex, fcf, roic, roe
+    };
+  }
+
+  // 2. Hong Kong Stocks (Eastmoney HK F10 Pivoted Statements + Main Indicators)
+  if (isHK) {
+    const hkCode = code.padStart(5, '0');
+    const flt = `(SECURITY_CODE="${hkCode}")`;
+    const [mainRows, balRaw, incRaw, cfRaw] = await Promise.all([
+      fetchEmDatacenter('RPT_HKF10_FN_MAININDICATOR', flt, { pageSize: 6, source: 'F10', client: 'PC' }),
+      fetchEmDatacenter('RPT_HKF10_FN_BALANCE_PC', flt, { pageSize: 260, source: 'F10', client: 'PC' }),
+      fetchEmDatacenter('RPT_HKF10_FN_INCOME_PC', flt, { pageSize: 200, source: 'F10', client: 'PC' }),
+      fetchEmDatacenter('RPT_HKF10_FN_CASHFLOW_PC', flt, { pageSize: 200, source: 'F10', client: 'PC' })
+    ]);
+    const balList = pivotLongFinRows(balRaw, 'STD_ITEM_NAME');
+    const incList = pivotLongFinRows(incRaw, 'STD_ITEM_NAME');
+    const cfList = pivotLongFinRows(cfRaw, 'STD_ITEM_NAME');
+    if (!mainRows.length && !balList.length && !incList.length && !cfList.length) return null;
+
+    const m0 = mainRows[0] || null;
+    const b0 = balList[0] || null, bYoy = findSameSeasonPrior(balList, b0);
+    const i0 = incList[0] || null, iYoy = findSameSeasonPrior(incList, i0);
+    const c0 = cfList[0] || null;
+    const unit = normCurrencyUnit(m0?.CURRENCY || b0?.CURRENCY || i0?.CURRENCY, '港股');
+    const isFinancial = /银行|保险|证券|人寿|平安|太保|招行|工行|建行|农行|中行|交行|汇丰|友邦|港交所|财险|金融/.test(cand.name || '');
+
+    const totalAssets = pickFromMap(b0?.items, ['总资产', '资产总计']);
+    const totalLiab = pickFromMap(b0?.items, ['总负债', '负债合计']);
+    const totalEquity = pickFromMap(b0?.items, ['总权益', '股东权益', '净资产']);
+    const parentEquity = pickFromMap(b0?.items, ['股东权益', '归属于母公司股东权益', '总权益']) ?? totalEquity;
+    const debtRatio = FIN_NUM(m0?.DEBT_ASSET_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
+
+    const monetaryFunds = pickFromMap(b0?.items, ['现金及等价物', '现金及现金等价物']);
+    const shortDep = pickFromMap(b0?.items, ['短期存款', '定期存款', '交易性金融资产']) ?? 0;
+    const cash = monetaryFunds !== null ? monetaryFunds + Math.max(0, shortDep) : null;
+    const debtSum = sumFromMap(b0?.items, [
+      ['短期贷款', '短期借款'], ['长期贷款', '长期借款'], ['应付债券', '债券'], ['租赁负债'], ['银行贷款']
+    ]);
+    const hasDebtDetail = Boolean(b0 && b0.items.size > 10);
+    const interestDebt = debtSum.sum;
+
+    const gwVal = pickFromMap(b0?.items, ['商誉']);
+    const hasGoodwillField = Boolean(b0 && b0.items.size > 10);
+    const goodwill = gwVal ?? 0;
+
+    const receivables = pickFromMap(b0?.items, ['应收帐款', '应收账款', '贸易应收款']);
+    const prevRece = pickFromMap(bYoy?.items, ['应收帐款', '应收账款', '贸易应收款']);
+    const inventory = pickFromMap(b0?.items, ['存货']);
+    const prevInv = pickFromMap(bYoy?.items, ['存货']);
+    const otherRece = pickFromMap(b0?.items, ['预付款按金及其他应收款', '其他应收款', '预付款及其他应收款']);
+    const prevOtherRece = pickFromMap(bYoy?.items, ['预付款按金及其他应收款', '其他应收款', '预付款及其他应收款']);
+    const prepayment = pickFromMap(b0?.items, ['预付款项', '预付费用']);
+    const prevPrepay = pickFromMap(bYoy?.items, ['预付款项', '预付费用']);
+    const cip = pickFromMap(b0?.items, ['在建工程']);
+    const prevCip = pickFromMap(bYoy?.items, ['在建工程']);
+    const fixedAsset = pickFromMap(b0?.items, ['物业厂房及设备', '固定资产']);
+
+    const revenue = pickFromMap(i0?.items, ['营运收入', '营业额', '营业收入']) ?? FIN_NUM(m0?.OPERATE_INCOME);
+    const prevRevenue = pickFromMap(iYoy?.items, ['营运收入', '营业额', '营业收入']);
+    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? calcYoyPct(revenue, prevRevenue);
+
+    const sExp = pickFromMap(i0?.items, ['销售及分销费用', '销售费用']);
+    const aExp = pickFromMap(i0?.items, ['行政开支', '管理费用']);
+    const rExp = pickFromMap(i0?.items, ['研发费用', '研发开支']);
+    const psExp = pickFromMap(iYoy?.items, ['销售及分销费用', '销售费用']);
+    const paExp = pickFromMap(iYoy?.items, ['行政开支', '管理费用']);
+    const prExp = pickFromMap(iYoy?.items, ['研发费用', '研发开支']);
+    const hasOpEx = revenue > 0 && (sExp !== null || aExp !== null);
+    const opExRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0) + Math.abs(rExp || 0)) / revenue) * 100 : null;
+    const sgaRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0)) / revenue) * 100 : null;
+    const rdRatio = (revenue > 0 && rExp !== null) ? (Math.abs(rExp) / revenue) * 100 : null;
+    const hasPrevOpEx = prevRevenue > 0 && (psExp !== null || paExp !== null);
+    const prevOpExRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0) + Math.abs(prExp || 0)) / prevRevenue) * 100 : null;
+    const prevSgaRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0)) / prevRevenue) * 100 : null;
+
+    const interestExpense = Math.abs(pickFromMap(i0?.items, ['融资成本', '利息支出']) ?? 0) || null;
+    const netProfit = pickFromMap(i0?.items, ['股东应占溢利', '除税后溢利']) ?? FIN_NUM(m0?.HOLDER_PROFIT);
+    const prevNetProfit = pickFromMap(iYoy?.items, ['股东应占溢利', '除税后溢利']);
+    const netProfitYoy = FIN_NUM(m0?.HOLDER_PROFIT_YOY) ?? calcYoyPct(netProfit, prevNetProfit);
+
+    const ocf = pickFromMap(c0?.items, ['经营业务现金净额', '经营活动现金流量净额']);
+    const capexRaw = pickFromMap(c0?.items, ['购置物业厂房及设备', '购买固定资产', '购建固定资产、无形资产和其他长期资产支付的现金', '添置物业、厂房及设备']);
+    const capex = capexRaw !== null ? Math.abs(capexRaw) : null;
+    const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
+
+    return {
+      ok: true, source: '东财港股F10财报',
+      reportLabel: formatReportLabel(m0 || b0 || i0 || c0),
+      unit, isFinancial,
+      totalAssets, totalLiab, totalEquity, parentEquity, debtRatio,
+      monetaryFunds, cash, interestDebt, hasDebtDetail,
+      goodwill, hasGoodwillField,
+      receivables, receivablesYoy: calcYoyPct(receivables, prevRece),
+      inventory, inventoryYoy: calcYoyPct(inventory, prevInv),
+      otherRece, otherReceYoy: calcYoyPct(otherRece, prevOtherRece),
+      prepayment, prepaymentYoy: calcYoyPct(prepayment, prevPrepay),
+      cip, prevCip, fixedAsset,
+      revenue, revenueYoy, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
+      interestExpense, interestIncome: null,
+      netProfit, netProfitYoy, deductProfit: null, deductProfitYoy: null,
+      ocf, capex, fcf, roic: FIN_NUM(m0?.ROIC), roe: FIN_NUM(m0?.ROE_AVG) ?? FIN_NUM(m0?.ROE_YEARLY)
+    };
+  }
+
+  // 3. US Stocks (Eastmoney US F10 Pivoted Statements + Main Indicators)
+  if (isUS) {
+    const usCode = code.toUpperCase();
+    const flt = `(SECURITY_CODE="${usCode}")`;
+    const [mainRows, balRaw, incRaw, cfRaw] = await Promise.all([
+      fetchEmDatacenter('RPT_USF10_FN_GMAININDICATOR', flt, { pageSize: 6, source: 'SECURITIES', client: 'PC' }),
+      fetchEmDatacenter('RPT_USF10_FN_BALANCE', flt, { pageSize: 260, source: 'SECURITIES', client: 'PC' }),
+      fetchEmDatacenter('RPT_USF10_FN_INCOME', flt, { pageSize: 200, source: 'SECURITIES', client: 'PC' }),
+      fetchEmDatacenter('RPT_USSK_FN_CASHFLOW', flt, { pageSize: 200, source: 'SECURITIES', client: 'PC' })
+    ]);
+    const balList = pivotLongFinRows(balRaw, 'ITEM_NAME');
+    const incList = pivotLongFinRows(incRaw, 'ITEM_NAME');
+    const cfList = pivotLongFinRows(cfRaw, 'ITEM_NAME');
+    if (!mainRows.length && !balList.length && !incList.length && !cfList.length) return null;
+
+    const m0 = mainRows[0] || null;
+    const b0 = balList[0] || null, bYoy = findSameSeasonPrior(balList, b0);
+    const i0 = incList[0] || null, iYoy = findSameSeasonPrior(incList, i0);
+    const c0 = cfList[0] || null;
+    const unit = normCurrencyUnit(m0?.CURRENCY || b0?.CURRENCY || i0?.CURRENCY, '美股');
+    const isFinancial = /银行|保险|金融|摩根|高盛|花旗|美银|伯克希尔|BANK|JPM|GS|BAC|BRK/i.test(`${cand.name || ''} ${usCode}`);
+
+    const totalAssets = pickFromMap(b0?.items, ['总资产', '资产总计']);
+    const totalLiab = pickFromMap(b0?.items, ['总负债', '负债合计']);
+    const totalEquity = pickFromMap(b0?.items, ['股东权益合计', '归属于母公司股东权益', '总权益']);
+    const parentEquity = pickFromMap(b0?.items, ['归属于母公司股东权益', '股东权益合计']) ?? totalEquity;
+    const debtRatio = FIN_NUM(m0?.DEBT_ASSET_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
+
+    const monetaryFunds = pickFromMap(b0?.items, ['现金及现金等价物', '现金及等价物']);
+    const shortInv = pickFromMap(b0?.items, ['短期投资', '有价证券']) ?? 0;
+    const cash = monetaryFunds !== null ? monetaryFunds + Math.max(0, shortInv) : null;
+    const debtSum = sumFromMap(b0?.items, [
+      ['短期债务', '短期借款'], ['一年内到期的长期债务', '短期债务及长期债务的流动部分'], ['长期债务', '长期借款', '应付债券'], ['资本租赁债务', '长期经营租赁负债']
+    ]);
+    const hasDebtDetail = Boolean(b0 && b0.items.size > 10);
+    const interestDebt = debtSum.sum;
+
+    const gwVal = pickFromMap(b0?.items, ['商誉']);
+    const hasGoodwillField = Boolean(b0 && b0.items.size > 10);
+    const goodwill = gwVal ?? 0;
+
+    const receivables = pickFromMap(b0?.items, ['应收账款', '应收账款(净额)']);
+    const prevRece = pickFromMap(bYoy?.items, ['应收账款', '应收账款(净额)']);
+    const inventory = pickFromMap(b0?.items, ['存货']);
+    const prevInv = pickFromMap(bYoy?.items, ['存货']);
+    const otherRece = pickFromMap(b0?.items, ['其他应收款']);
+    const prevOtherRece = pickFromMap(bYoy?.items, ['其他应收款']);
+    const prepayment = pickFromMap(b0?.items, ['预付款项', '预付费用', '预付费用及其他流动资产']);
+    const prevPrepay = pickFromMap(bYoy?.items, ['预付款项', '预付费用', '预付费用及其他流动资产']);
+    const cip = pickFromMap(b0?.items, ['在建工程']);
+    const prevCip = pickFromMap(bYoy?.items, ['在建工程']);
+    const fixedAsset = pickFromMap(b0?.items, ['物业、厂房及设备', '物业、厂房及设备(净额)', '固定资产']);
+
+    const revenue = pickFromMap(i0?.items, ['营业收入', '主营收入']) ?? FIN_NUM(m0?.OPERATE_INCOME);
+    const prevRevenue = pickFromMap(iYoy?.items, ['营业收入', '主营收入']);
+    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? calcYoyPct(revenue, prevRevenue);
+
+    const sExp = pickFromMap(i0?.items, ['营销费用', '销售费用', '销售、一般及行政费用']);
+    const aExp = pickFromMap(i0?.items, ['管理费用', '一般及行政费用']);
+    const rExp = pickFromMap(i0?.items, ['研发费用']);
+    const psExp = pickFromMap(iYoy?.items, ['营销费用', '销售费用', '销售、一般及行政费用']);
+    const paExp = pickFromMap(iYoy?.items, ['管理费用', '一般及行政费用']);
+    const prExp = pickFromMap(iYoy?.items, ['研发费用']);
+    const hasOpEx = revenue > 0 && (sExp !== null || aExp !== null || rExp !== null);
+    const opExRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0) + Math.abs(rExp || 0)) / revenue) * 100 : null;
+    const sgaRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0)) / revenue) * 100 : null;
+    const rdRatio = (revenue > 0 && rExp !== null) ? (Math.abs(rExp) / revenue) * 100 : null;
+    const hasPrevOpEx = prevRevenue > 0 && (psExp !== null || paExp !== null || prExp !== null);
+    const prevOpExRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0) + Math.abs(prExp || 0)) / prevRevenue) * 100 : null;
+    const prevSgaRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0)) / prevRevenue) * 100 : null;
+
+    const interestExpense = Math.abs(pickFromMap(i0?.items, ['利息支出', '财务费用']) ?? 0) || null;
+    const netProfit = pickFromMap(i0?.items, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']) ?? FIN_NUM(m0?.PARENT_HOLDER_NETPROFIT);
+    const prevNetProfit = pickFromMap(iYoy?.items, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']);
+    const netProfitYoy = FIN_NUM(m0?.PARENT_HOLDER_NETPROFIT_YOY) ?? calcYoyPct(netProfit, prevNetProfit);
+
+    const ocf = pickFromMap(c0?.items, ['经营活动产生的现金流量净额']);
+    const capexRaw = pickFromMap(c0?.items, ['购买固定资产', '资本支出', '购建固定资产、无形资产和其他长期资产支付的现金', '物业、厂房及设备购置']);
+    const capex = capexRaw !== null ? Math.abs(capexRaw) : null;
+    const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
+
+    return {
+      ok: true, source: '东财美股F10财报',
+      reportLabel: formatReportLabel(m0 || b0 || i0 || c0),
+      unit, isFinancial,
+      totalAssets, totalLiab, totalEquity, parentEquity, debtRatio,
+      monetaryFunds, cash, interestDebt, hasDebtDetail,
+      goodwill, hasGoodwillField,
+      receivables, receivablesYoy: calcYoyPct(receivables, prevRece),
+      inventory, inventoryYoy: calcYoyPct(inventory, prevInv),
+      otherRece, otherReceYoy: calcYoyPct(otherRece, prevOtherRece),
+      prepayment, prepaymentYoy: calcYoyPct(prepayment, prevPrepay),
+      cip, prevCip, fixedAsset,
+      revenue, revenueYoy, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
+      interestExpense, interestIncome: null,
+      netProfit, netProfitYoy, deductProfit: null, deductProfitYoy: null,
+      ocf, capex, fcf, roic: FIN_NUM(m0?.ROIC), roe: FIN_NUM(m0?.ROE_AVG)
+    };
+  }
+
+  return null;
+}
+
 async function fetchEastmoneyFull(cand) {
   const qUrl = `https://push2.eastmoney.com/api/qt/stock/get?fltt=2&invt=2&ut=fa5fd1943c7b386f172d6893dbfba10b&secid=${encodeURIComponent(cand.quoteId)}&fields=f43,f50,f57,f58,f60,f116,f117,f162,f167,f168,f170,f173,f184,f185,f186,f188`;
   const kUrl = `https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=${encodeURIComponent(cand.quoteId)}&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&end=20500101&lmt=60`;
-  const [qRes, kRes] = await Promise.all([jsonpRequest(qUrl, 'cb', 6500), jsonpRequest(kUrl, 'cb', 6500).catch(() => null)]);
+  const [qRes, kRes, finRes] = await Promise.all([
+    jsonpRequest(qUrl, 'cb', 6500),
+    jsonpRequest(kUrl, 'cb', 6500).catch(() => null),
+    fetchEastmoneyFinancials(cand).catch(() => null)
+  ]);
   const d = qRes?.data; if (!d) return null;
   const price = safeNum(d.f43) ?? safeNum(d.f60); if (price === null) return null;
   const kl = (kRes?.data?.klines || []).map(l => { const a = l.split(','); return { c:+a[2], h:+a[3], l:+a[4] }; }).filter(k => !isNaN(k.c));
@@ -1999,23 +2534,36 @@ async function fetchEastmoneyFull(cand) {
     tech = { high60:+high60.toFixed(2), low60:+low60.toFixed(2), ma10:+ma10.toFixed(2), bbi:+bbi.toFixed(2), bullishMa: price>=ma20 && ma5>=ma20, dd60:+(((price-high60)/high60)*100).toFixed(1), annVol:+annVol.toFixed(1) };
   }
   const cap = safeNum(d.f117) ? Math.round(d.f117/1e8) : (safeNum(d.f116) ? Math.round(d.f116/1e8) : null);
+  const fin = finRes || null;
   return {
     name: d.f58 || cand.name, code: d.f57 || cand.code, market: cand.market, quoteId: cand.quoteId, price, chg: safeNum(d.f170), hs: safeNum(d.f168), lb: safeNum(d.f50),
-    cap, pe: safeNum(d.f162), pb: safeNum(d.f167), roe: safeNum(d.f173), revYoy: safeNum(d.f184), netYoy: safeNum(d.f185), grossMargin: safeNum(d.f186), debtRatio: safeNum(d.f188),
-    tech, text: `${d.f58||cand.name}(${d.f57||cand.code}) 现价 ${price} (${safeNum(d.f170)!==null?(d.f170>=0?'+':'')+d.f170+'%':'--'})`
+    cap, pe: safeNum(d.f162), pb: safeNum(d.f167),
+    roe: safeNum(d.f173) ?? fin?.roe ?? null,
+    revYoy: safeNum(d.f184) ?? fin?.revenueYoy ?? null,
+    netYoy: safeNum(d.f185) ?? fin?.netProfitYoy ?? null,
+    grossMargin: safeNum(d.f186),
+    debtRatio: safeNum(d.f188) ?? fin?.debtRatio ?? null,
+    tech, fin,
+    text: `${d.f58||cand.name}(${d.f57||cand.code}) 现价 ${price} (${safeNum(d.f170)!==null?(d.f170>=0?'+':'')+d.f170+'%':'--'})`
   };
 }
 
 async function fetchTencentQuote(txSym, cand) {
-  const raw = await loadScriptVar(`https://qt.gtimg.cn/q=${encodeURIComponent(txSym)}`, `v_${txSym}`, 5500, 'gbk');
+  const [raw, finRes] = await Promise.all([
+    loadScriptVar(`https://qt.gtimg.cn/q=${encodeURIComponent(txSym)}`, `v_${txSym}`, 5500, 'gbk'),
+    fetchEastmoneyFinancials(cand).catch(() => null)
+  ]);
   if (!raw || typeof raw !== 'string') return null;
   const p = raw.split('~'), price = parseFloat(p[3]);
   if (isNaN(price) || price <= 0) return null;
   const chg = parseFloat(p[32]), hs = parseFloat(p[38]), pe = parseFloat(p[39]), cap = parseFloat(p[44]), pb = parseFloat(p[46]), lb = parseFloat(p[49]);
+  const fin = finRes || null;
   return {
     name: p[1]||cand.name, code: p[2]||cand.code, market: cand.market, quoteId: cand.quoteId || null, price,
     chg: isNaN(chg)?null:chg, hs: isNaN(hs)?null:hs, lb: isNaN(lb)?null:lb, cap: isNaN(cap)?null:Math.round(cap),
-    pe: isNaN(pe)?null:pe, pb: isNaN(pb)?null:pb, roe:null, revYoy:null, netYoy:null, grossMargin:null, debtRatio:null, tech:null,
+    pe: isNaN(pe)?null:pe, pb: isNaN(pb)?null:pb,
+    roe: fin?.roe ?? null, revYoy: fin?.revenueYoy ?? null, netYoy: fin?.netProfitYoy ?? null,
+    grossMargin: null, debtRatio: fin?.debtRatio ?? null, tech: null, fin,
     text: `${p[1]||cand.name}(${p[2]||cand.code}) 现价 ${price} (${!isNaN(chg)?(chg>=0?'+':'')+chg+'%':'--'})`
   };
 }
@@ -2027,7 +2575,7 @@ function estimateStockWacc(res) {
   }
   const isUS = res.market === '美股';
   const isHK = res.market === '港股';
-  const isFinancial = /银行|保险|证券|信托|人寿|平安|太保|招行|工行|建行|农行|中行|交行|邮储|兴业|浦发|中信|券商|财险/.test(res.name || '');
+  const isFinancial = Boolean(res.fin?.isFinancial) || /银行|保险|证券|信托|人寿|平安|太保|招行|工行|建行|农行|中行|交行|邮储|兴业|浦发|中信|券商|财险/.test(res.name || '');
 
   // 1. Live Risk-Free Rate (from Store's real 10Y gov bond) + Damodaran Market ERP + Tax Rate
   const rf = isUS || isHK ? (Store.us10y || 4.5) : (Store.cn10y || 1.8);
@@ -2059,7 +2607,7 @@ function estimateStockWacc(res) {
     const B = Math.max(0.05, 1 - L);
     const pbVal = (typeof res.pb === 'number' && res.pb > 0.2) ? res.pb : 1.5;
     const E = B * pbVal;
-    const D = 0.55 * L; // Conservative heuristic for interest-bearing share of total liabilities
+    const D = 0.55 * L;
     wd = Math.max(0.02, Math.min(0.75, D / (E + D)));
     debtSpread = res.debtRatio < 40 ? 1.2 : res.debtRatio < 65 ? 1.8 : 2.8;
     weightNote = `结合负债率 ${res.debtRatio.toFixed(1)}% 与 PB ${pbVal.toFixed(1)}x 推算债务权重 ${Math.round(wd * 100)}%`;
@@ -2068,7 +2616,7 @@ function estimateStockWacc(res) {
   const kdAfterTax = (rf + debtSpread) * (1 - tax);
   const wacc = +(we * ke + wd * kdAfterTax).toFixed(1);
   const highLevWarn = (typeof res.debtRatio === 'number' && res.debtRatio >= 60)
-    ? `<div class="text-warning mt-1">⚠️ 该股负债率偏高（${res.debtRatio.toFixed(1)}%），高杠杆会虚抬 ROE；严格比较时，ROE 请对照<strong>股权成本 Ke (${ke}%)</strong>，或去财报查真实 ROIC 对照 WACC (${wacc}%)。</div>`
+    ? `<div class="text-warning mt-1">⚠️ 该股负债率偏高（${res.debtRatio.toFixed(1)}%），高杠杆会虚抬 ROE；严格比较时，ROE 请对照<strong>股权成本 Ke (${ke}%)</strong>，或用真实 ROIC 对照 WACC (${wacc}%)。</div>`
     : '';
 
   return {
@@ -2076,6 +2624,317 @@ function estimateStockWacc(res) {
     basis: `<strong>动态估算依据：</strong>${rfName} + 风险溢价 ${erp}% × 波动系数β ${beta}${hasVol ? `（60日年化波动 ${res.tech.annVol}%）` : ''} → 股权成本 Ke ≈ <strong>${ke}%</strong>；${weightNote}、税后借债成本 ${kdAfterTax.toFixed(1)}%，加权得出 <strong>WACC ≈ ${wacc}%</strong>（可手改）。${highLevWarn}`
   };
 }
+
+// ---- Automated 6-Factor + 4-Fraud-Red-Flag Financial Auditor (Plain Language ✅/❌) ----
+function autoAuditStock(res) {
+  const fin = res.fin || null;
+  const unit = fin?.unit || '元';
+  const isCrypto = res.market === '数字货币';
+  const isFinancial = Boolean(fin?.isFinancial) || /银行|保险|证券|信托|人寿|平安|太保|招行|工行|建行|农行|中行|交行|邮储|兴业|浦发|中信|券商|财险/.test(res.name || '');
+
+  if (isCrypto) {
+    const f = Array.from({ length: 6 }, () => ({ checked: false, badge: '不适用', badgeCls: 'badge-muted', status: 'info', reason: '加密货币没有企业资产负债表与利润表，请看第1页「流动性与资金费率」规则。' }));
+    const ff = Array.from({ length: 4 }, () => ({ checked: false, badge: '不适用', badgeCls: 'badge-muted', status: 'info', reason: '加密货币无企业财报造假项，重点防范高倍合约爆仓与小币归零。' }));
+    return { isCrypto: true, isFinancial: false, reportLabel: '数字货币', source: '加密行情', hasFin: false, factors: f, frauds: ff, roicVal: null, roicSource: null };
+  }
+
+  const debtRatio = fin?.debtRatio ?? (typeof res.debtRatio === 'number' ? res.debtRatio : null);
+  const factors = [];
+  const frauds = [];
+
+  // Factor 0: 欠债不多（资产负债率）
+  if (isFinancial) {
+    factors.push({ checked: true, badge: '✅ 金融豁免', badgeCls: 'badge-green', status: 'pass', reason: '银行/保险的存款与保单属于经营本金，不适用普通企业 60% 负债率红线。' });
+  } else if (debtRatio !== null) {
+    const ok = debtRatio < 60;
+    factors.push({
+      checked: ok,
+      badge: ok ? `✅ 达标·${debtRatio.toFixed(0)}%` : `❌ 偏高·${debtRatio.toFixed(0)}%`,
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: ok
+        ? `资产负债率 ${debtRatio.toFixed(1)}%（低于 60% 安全线），整体债务压力可控。`
+        : `资产负债率高达 ${debtRatio.toFixed(1)}%（超过 60% 警戒线），行业下行或加息期偿债压力大。`
+    });
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '当前数据源暂未返回资产负债率，可点右上角 F10 核对或手动勾选。' });
+  }
+
+  // Factor 1: 手里有真现金（现金 > 有息债）
+  if (isFinancial) {
+    factors.push({ checked: true, badge: '✅ 金融豁免', badgeCls: 'badge-green', status: 'pass', reason: '金融机构资金结构与实业公司不同，重点看资本充足率与拨备覆盖率。' });
+  } else if (fin?.cash !== null && fin?.cash !== undefined && fin?.hasDebtDetail) {
+    const netCash = fin.cash - fin.interestDebt;
+    const ok = netCash >= 0;
+    factors.push({
+      checked: ok,
+      badge: ok ? '✅ 净现金' : '❌ 现金不够还债',
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: ok
+        ? `手里现金及理财 ${fmtFinAmt(fin.cash, unit)} ＞ 有息负债 ${fmtFinAmt(fin.interestDebt, unit)}，净现金 +${fmtFinAmt(netCash, unit)}，家底厚实。`
+        : `手里现金及理财 ${fmtFinAmt(fin.cash, unit)} ＜ 有息负债 ${fmtFinAmt(fin.interestDebt, unit)}，资金缺口 ${fmtFinAmt(Math.abs(netCash), unit)}，需要借新还旧。`
+    });
+  } else if (fin?.monetaryFunds !== null && fin?.monetaryFunds !== undefined && fin?.totalLiab > 0) {
+    const cov = (fin.monetaryFunds / fin.totalLiab) * 100;
+    const ok = cov >= 40;
+    factors.push({
+      checked: ok,
+      badge: ok ? '✅ 现金较充裕' : '❌ 现金偏紧',
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: `货币资金 ${fmtFinAmt(fin.monetaryFunds, unit)}，覆盖总负债 ${fmtFinAmt(fin.totalLiab, unit)} 的 ${cov.toFixed(0)}%（有息债明细未单列，按总负债估算）。`
+    });
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 暂未拉到', badgeCls: 'badge-muted', status: 'info', reason: '暂未拉取到最新资产负债表明细，可稍后重试或点右上角 F10 查看。' });
+  }
+
+  // Factor 2: 赚回来的是真钱（自由现金流）
+  if (isFinancial) {
+    factors.push({ checked: true, badge: '✅ 金融豁免', badgeCls: 'badge-green', status: 'pass', reason: '银行/保险的存取款与放贷计入经营现金流，不适用实业自由现金流标准。' });
+  } else if (fin?.ocf !== null && fin?.ocf !== undefined) {
+    if (fin.fcf !== null && fin.fcf !== undefined) {
+      const ok = fin.ocf > 0 && fin.fcf >= 0;
+      factors.push({
+        checked: ok,
+        badge: ok ? '✅ 达标' : (fin.ocf > 0 ? '❌ 资本开支大' : '❌ 经营失血'),
+        badgeCls: ok ? 'badge-green' : 'badge-red',
+        status: ok ? 'pass' : 'fail',
+        reason: ok
+          ? `经营净流入 ${fmtFinAmt(fin.ocf, unit)}，扣除建厂买设备 ${fmtFinAmt(fin.capex, unit)} 后自由现金流 +${fmtFinAmt(fin.fcf, unit)}，赚回的是真钱。`
+          : fin.ocf > 0
+            ? `经营净流入 ${fmtFinAmt(fin.ocf, unit)}，但建厂买设备花掉 ${fmtFinAmt(fin.capex, unit)}，自由现金流 ${fmtFinAmt(fin.fcf, unit)}（重资产投入期）。`
+            : `经营现金流净额为负 (${fmtFinAmt(fin.ocf, unit)})，主业没收回真金白银，警惕纸面利润！`
+      });
+    } else {
+      const ok = fin.ocf > 0;
+      factors.push({
+        checked: ok,
+        badge: ok ? '✅ 经营为正' : '❌ 经营失血',
+        badgeCls: ok ? 'badge-green' : 'badge-red',
+        status: ok ? 'pass' : 'fail',
+        reason: ok
+          ? `经营现金流净流入 +${fmtFinAmt(fin.ocf, unit)}（主业能回血；资本开支未单列）。`
+          : `经营现金流为负 (${fmtFinAmt(fin.ocf, unit)})，主业持续失血。`
+      });
+    }
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 暂未拉到', badgeCls: 'badge-muted', status: 'info', reason: '暂未拉取到最新现金流量表，可稍后重试或点右上角 F10 查看。' });
+  }
+
+  // Factor 3: 花钱有节制（费用率稳定）
+  if (isFinancial) {
+    factors.push({ checked: true, badge: '✅ 金融豁免', badgeCls: 'badge-green', status: 'pass', reason: '金融机构采用成本收入比核算，不适用普通制造业三费率口径。' });
+  } else if (fin?.opExRatio !== null && fin?.opExRatio !== undefined) {
+    const rdNote = fin.rdRatio !== null && fin.rdRatio !== undefined ? `（含研发 ${fin.rdRatio.toFixed(1)}%）` : '';
+    if (fin.prevOpExRatio !== null && fin.prevOpExRatio !== undefined) {
+      const delta = fin.opExRatio - fin.prevOpExRatio;
+      const sgaDelta = (fin.sgaRatio !== null && fin.prevSgaRatio !== null) ? (fin.sgaRatio - fin.prevSgaRatio) : delta;
+      const ok = sgaDelta <= 3.0 && delta <= 5.0 && (fin.sgaRatio ?? fin.opExRatio) < 45;
+      factors.push({
+        checked: ok,
+        badge: ok ? `✅ 稳定·${fin.opExRatio.toFixed(1)}%` : `❌ 偏高·${fin.opExRatio.toFixed(1)}%`,
+        badgeCls: ok ? 'badge-green' : 'badge-red',
+        status: ok ? 'pass' : 'fail',
+        reason: ok
+          ? `三项费用率 ${fin.opExRatio.toFixed(1)}%${rdNote}，较去年同期(${fin.prevOpExRatio.toFixed(1)}%)变动 ${delta >= 0 ? '+' : ''}${delta.toFixed(1)}个百分点，开销克制。`
+          : `三项费用率升至 ${fin.opExRatio.toFixed(1)}%${rdNote}，较去年同期(${fin.prevOpExRatio.toFixed(1)}%)变动 ${delta >= 0 ? '+' : ''}${delta.toFixed(1)}个百分点，开销偏重或营收萎缩拖累。`
+      });
+    } else {
+      const baseRatio = fin.sgaRatio ?? fin.opExRatio;
+      const ok = baseRatio < 35;
+      factors.push({
+        checked: ok,
+        badge: ok ? `✅ 达标·${fin.opExRatio.toFixed(1)}%` : `❌ 偏高·${fin.opExRatio.toFixed(1)}%`,
+        badgeCls: ok ? 'badge-green' : 'badge-red',
+        status: ok ? 'pass' : 'fail',
+        reason: `销售+管理+研发费用率 ${fin.opExRatio.toFixed(1)}%${rdNote}，${ok ? '处于合理控制范围' : '销管开销偏高'}。`
+      });
+    }
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '当前财报未单列销售/管理费用明细，可点右上角 F10 查看或手动勾选。' });
+  }
+
+  // Factor 4: 靠主业持续赚钱（扣非利润）
+  if (fin?.deductProfit !== null && fin?.deductProfit !== undefined) {
+    const share = (fin.netProfit !== null && fin.netProfit > 0) ? (fin.deductProfit / fin.netProfit) * 100 : null;
+    const yoy = fin.deductProfitYoy;
+    if (fin.deductProfit <= 0) {
+      factors.push({
+        checked: false, badge: '❌ 主业亏损', badgeCls: 'badge-red', status: 'fail',
+        reason: `扣非净利润为负 (${fmtFinAmt(fin.deductProfit, unit)})，说明主营业务在亏钱${fin.netProfit > 0 ? `（账面盈利 ${fmtFinAmt(fin.netProfit, unit)} 主要靠补贴或卖资产）` : ''}。`
+      });
+    } else if (share !== null && share < 70) {
+      factors.push({
+        checked: false, badge: `❌ 靠补贴·${Math.round(share)}%`, badgeCls: 'badge-red', status: 'fail',
+        reason: `扣非净利 ${fmtFinAmt(fin.deductProfit, unit)} 仅占归母净利(${fmtFinAmt(fin.netProfit, unit)})的 ${Math.round(share)}%，超过3成利润靠一次性副业或补贴。`
+      });
+    } else if (yoy !== null && yoy <= -30) {
+      factors.push({
+        checked: false, badge: `❌ 大跌·${yoy.toFixed(0)}%`, badgeCls: 'badge-red', status: 'fail',
+        reason: `扣非净利 ${fmtFinAmt(fin.deductProfit, unit)}，但同比大幅下滑 ${yoy.toFixed(1)}%，主业盈利明显恶化。`
+      });
+    } else {
+      factors.push({
+        checked: true, badge: `✅ 达标${yoy !== null ? `·${yoy >= 0 ? '+' : ''}${yoy.toFixed(0)}%` : ''}`, badgeCls: 'badge-green', status: 'pass',
+        reason: `扣非净利 ${fmtFinAmt(fin.deductProfit, unit)}${yoy !== null ? `（同比 ${fmtPctSign(yoy)}）` : ''}${share !== null ? `，占归母净利 ${Math.min(120, Math.round(share))}%` : ''}，踏实靠主业赚钱。`
+      });
+    }
+  } else if (fin?.netProfit !== null && fin?.netProfit !== undefined) {
+    const yoy = fin.netProfitYoy ?? res.netYoy;
+    const ok = fin.netProfit > 0 && (yoy === null || yoy > -30);
+    factors.push({
+      checked: ok,
+      badge: ok ? `✅ 盈利稳${yoy !== null ? `·${yoy >= 0 ? '+' : ''}${yoy.toFixed(0)}%` : ''}` : '❌ 盈利承压',
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: `归母净利润 ${fmtFinAmt(fin.netProfit, unit)}${yoy !== null ? `（同比 ${fmtPctSign(yoy)}）` : ''}，${ok ? '盈利稳健' : '盈利亏损或大幅滑坡'}（海外/简报无单独扣非项，已按归母净利核验）。`
+    });
+  } else if (typeof res.netYoy === 'number') {
+    const ok = (res.pe === null || res.pe > 0) && res.netYoy > -30;
+    factors.push({
+      checked: ok,
+      badge: ok ? `✅ 净利${res.netYoy >= 0 ? '+' : ''}${res.netYoy.toFixed(0)}%` : `❌ 净利${res.netYoy.toFixed(0)}%`,
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: ok ? `净利润同比 ${fmtPctSign(res.netYoy)}，盈利未见大幅失速。` : `净利润同比 ${fmtPctSign(res.netYoy)} 或市盈率为负，主业承压。`
+    });
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 暂未拉到', badgeCls: 'badge-muted', status: 'info', reason: '暂未拉取到利润表数据，可点右上角 F10 查看。' });
+  }
+
+  // Factor 5: 家底扎实（商誉占净资产比例）
+  if (fin?.hasGoodwillField && fin?.parentEquity > 0) {
+    const gw = Math.max(0, fin.goodwill || 0);
+    const ratio = (gw / fin.parentEquity) * 100;
+    const ok = ratio < 15;
+    factors.push({
+      checked: ok,
+      badge: gw === 0 ? '✅ 零商誉' : ok ? `✅ 达标·${ratio.toFixed(1)}%` : ratio >= 30 ? `❌ 高危·${ratio.toFixed(0)}%` : `❌ 偏高·${ratio.toFixed(0)}%`,
+      badgeCls: ok ? 'badge-green' : 'badge-red',
+      status: ok ? 'pass' : 'fail',
+      reason: gw === 0
+        ? '账面商誉为 0，完全没有高溢价并购留下的商誉减值地雷。'
+        : ok
+          ? `商誉 ${fmtFinAmt(gw, unit)}，仅占净资产 ${ratio.toFixed(1)}%（低于 15% 安全线），家底扎实。`
+          : `商誉达 ${fmtFinAmt(gw, unit)}，占净资产 ${ratio.toFixed(1)}%（超过 ${ratio >= 30 ? '30% 高危红线' : '15% 警戒线'}），警惕未来巨额商誉减值暴雷！`
+    });
+  } else {
+    factors.push({ checked: false, badge: 'ℹ️ 暂未拉到', badgeCls: 'badge-muted', status: 'info', reason: '暂未拉取到商誉数据，可点右上角 F10 核对或手动勾选。' });
+  }
+
+  // ---- 4 Financial Fraud Red Flags (Auto-Screened!) ----
+  // Fraud 0: 存贷双高
+  if (isFinancial) {
+    frauds.push({ checked: false, badge: '✅ 正常·豁免', badgeCls: 'badge-green', status: 'safe', reason: '银行/保险以吸收存款与放贷为主业，不适用“存贷双高”指标。' });
+  } else if (fin?.monetaryFunds !== null && fin?.monetaryFunds !== undefined && fin?.totalAssets > 0 && fin?.hasDebtDetail) {
+    const cashPct = (fin.monetaryFunds / fin.totalAssets) * 100;
+    const debtPct = (fin.interestDebt / fin.totalAssets) * 100;
+    const intBad = (fin.interestExpense !== null && fin.interestExpense > 0 && fin.interestIncome !== null)
+      ? (fin.interestExpense > fin.interestIncome * 1.5)
+      : true;
+    const trig = cashPct >= 25 && debtPct >= 20 && intBad;
+    frauds.push({
+      checked: trig,
+      badge: trig ? '❌ 触发红灯' : '✅ 正常',
+      badgeCls: trig ? 'badge-red' : 'badge-green',
+      status: trig ? 'red' : 'safe',
+      reason: trig
+        ? `账面货币资金 ${fmtFinAmt(fin.monetaryFunds, unit)}（占总资产 ${cashPct.toFixed(1)}%），却同时背负 ${fmtFinAmt(fin.interestDebt, unit)} 有息负债（占 ${debtPct.toFixed(1)}%）${fin.interestExpense > 0 ? `，且利息支出 ${fmtFinAmt(fin.interestExpense, unit)} 远超利息收入 ${fmtFinAmt(fin.interestIncome || 0, unit)}` : ''}——高度疑似现金受限或虚构！`
+        : `货币资金占总资产 ${cashPct.toFixed(1)}%（${fmtFinAmt(fin.monetaryFunds, unit)}），有息负债占 ${debtPct.toFixed(1)}%（${fmtFinAmt(fin.interestDebt, unit)}），未见“存贷双高”异常。`
+    });
+  } else {
+    frauds.push({ checked: false, badge: 'ℹ️ 暂未拉到', badgeCls: 'badge-muted', status: 'info', reason: '暂未拉取到货币资金与有息债明细，如有疑虑可手动勾选。' });
+  }
+
+  // Fraud 1: 应收账款或存货增速 > 营收增速 1.5 倍
+  if (isFinancial) {
+    frauds.push({ checked: false, badge: '✅ 正常·豁免', badgeCls: 'badge-green', status: 'safe', reason: '金融机构无传统货款应收与实物存货科目。' });
+  } else if (fin?.revenueYoy !== null && fin?.revenueYoy !== undefined && (fin.receivablesYoy !== null || fin.inventoryYoy !== null)) {
+    const revY = fin.revenueYoy;
+    const ta = fin.totalAssets || 0;
+    const bads = [];
+    const checkOutpace = (label, amt, yoy) => {
+      if (yoy === null || yoy === undefined) return;
+      const material = ta > 0 ? (amt / ta >= 0.05) : true;
+      const fast = yoy > 15 && (revY > 0 ? (yoy > Math.max(revY * 1.5, revY + 15)) : yoy > 20);
+      if (material && fast) bads.push(`${label}同比 ${fmtPctSign(yoy)}（${fmtFinAmt(amt, unit)}）`);
+    };
+    checkOutpace('应收账款', fin.receivables, fin.receivablesYoy);
+    checkOutpace('存货', fin.inventory, fin.inventoryYoy);
+    const trig = bads.length > 0;
+    frauds.push({
+      checked: trig,
+      badge: trig ? '❌ 触发红灯' : '✅ 正常',
+      badgeCls: trig ? 'badge-red' : 'badge-green',
+      status: trig ? 'red' : 'safe',
+      reason: trig
+        ? `营收同比 ${fmtPctSign(revY)}，但${bads.join('、')}大幅跑赢营收（超1.5倍警戒线），警惕靠打白条赊销或压货虚增业绩！`
+        : `营收同比 ${fmtPctSign(revY)}${fin.receivablesYoy !== null ? `，应收同比 ${fmtPctSign(fin.receivablesYoy)}` : ''}${fin.inventoryYoy !== null ? `，存货同比 ${fmtPctSign(fin.inventoryYoy)}` : ''}，未见赊销压货异常。`
+    });
+  } else {
+    frauds.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '暂缺去年同期应收/存货同比数据（常见于新股或简报），可点 F10 复核。' });
+  }
+
+  // Fraud 2: 其他应收款或预付款项异常激增
+  if (isFinancial) {
+    frauds.push({ checked: false, badge: '✅ 正常·豁免', badgeCls: 'badge-green', status: 'safe', reason: '金融资产科目核算方式不同，不适用此项。' });
+  } else if (fin?.totalAssets > 0 && (fin.otherRece !== null || fin.prepayment !== null)) {
+    const orAmt = Math.max(0, fin.otherRece || 0);
+    const ppAmt = Math.max(0, fin.prepayment || 0);
+    const comboPct = ((orAmt + ppAmt) / fin.totalAssets) * 100;
+    const orSurge = fin.otherReceYoy !== null && fin.otherReceYoy > 80 && (orAmt / fin.totalAssets >= 0.03);
+    const ppSurge = fin.prepaymentYoy !== null && fin.prepaymentYoy > 80 && (ppAmt / fin.totalAssets >= 0.03);
+    const trig = comboPct >= 10 || orSurge || ppSurge;
+    frauds.push({
+      checked: trig,
+      badge: trig ? '❌ 触发红灯' : '✅ 正常',
+      badgeCls: trig ? 'badge-red' : 'badge-green',
+      status: trig ? 'red' : 'safe',
+      reason: trig
+        ? `其他应收(${fmtFinAmt(orAmt, unit)}) + 预付款(${fmtFinAmt(ppAmt, unit)}) 占总资产 ${comboPct.toFixed(1)}%${orSurge ? `，且其他应收暴增 ${fmtPctSign(fin.otherReceYoy)}` : ''}${ppSurge ? `，且预付款暴增 ${fmtPctSign(fin.prepaymentYoy)}` : ''}——警惕大股东占资或资金体外循环！`
+        : `其他应收 ${fmtFinAmt(orAmt, unit)}、预付款 ${fmtFinAmt(ppAmt, unit)}，合计占总资产 ${comboPct.toFixed(1)}%，未见异常暴增。`
+    });
+  } else {
+    frauds.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '财报未单列其他应收款/预付款项，可点 F10 复核。' });
+  }
+
+  // Fraud 3: 在建工程长期挂账不转固
+  if (isFinancial) {
+    frauds.push({ checked: false, badge: '✅ 正常·豁免', badgeCls: 'badge-green', status: 'safe', reason: '金融机构属轻资产服务业，不适用在建工程转固检测。' });
+  } else if (fin?.totalAssets > 0 && (fin.cip !== null || fin.fixedAsset !== null)) {
+    const cipAmt = Math.max(0, fin.cip || 0);
+    const faAmt = Math.max(0, fin.fixedAsset || 0);
+    const cipToA = (cipAmt / fin.totalAssets) * 100;
+    const cipToFa = faAmt > 0 ? (cipAmt / faAmt) * 100 : (cipAmt > 0 ? 999 : 0);
+    const stagnant = (fin.prevCip !== null && fin.prevCip > 0) ? (cipAmt >= fin.prevCip * 0.9) : true;
+    const trig = (cipToA >= 10 && cipToFa >= 40 && stagnant) || (cipToA >= 15 && cipToFa >= 80);
+    frauds.push({
+      checked: trig,
+      badge: trig ? '❌ 触发红灯' : '✅ 正常',
+      badgeCls: trig ? 'badge-red' : 'badge-green',
+      status: trig ? 'red' : 'safe',
+      reason: trig
+        ? `在建工程达 ${fmtFinAmt(cipAmt, unit)}（占总资产 ${cipToA.toFixed(1)}%、相当于固定资产的 ${Math.min(999, Math.round(cipToFa))}%）${fin.prevCip ? `，相比去年同期(${fmtFinAmt(fin.prevCip, unit)})仍高位未转固` : ''}，警惕拖延折旧虚增利润！`
+        : `在建工程 ${fmtFinAmt(cipAmt, unit)}（占总资产 ${cipToA.toFixed(1)}%），固定资产 ${fmtFinAmt(faAmt, unit)}，未见长期挂账不转固异常。`
+    });
+  } else {
+    frauds.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '财报未单列在建工程科目（海外轻资产科技股常见），可点 F10 复核。' });
+  }
+
+  const roicVal = (fin && typeof fin.roic === 'number' && fin.roic !== 0) ? fin.roic : null;
+  return {
+    isCrypto: false, isFinancial,
+    reportLabel: fin?.reportLabel || '行情简报',
+    source: fin?.source || '实时行情',
+    hasFin: Boolean(fin?.ok),
+    factors, frauds,
+    roicVal,
+    roicSource: roicVal !== null ? 'ROIC' : (typeof res.roe === 'number' ? 'ROE' : null)
+  };
+}
+
+let lastAutoAuditState = null;
 
 function buildF10Url(res) {
   if (!res || !res.code) return null;
@@ -2088,11 +2947,73 @@ function buildF10Url(res) {
   return null;
 }
 
-function setF6Tag(idx, text, badgeCls) {
-  const el = $(`f6-tag-${idx}`);
-  if (!el) return;
-  el.textContent = text;
-  el.className = `badge ${badgeCls}`;
+function setF6Tag(idx, text, badgeCls, reasonText = null, status = null) {
+  const el = $(`f6-tag-${idx}`), rEl = $(`f6-reason-${idx}`), card = $(`f6-card-${idx}`);
+  if (el) { el.textContent = text; el.className = `badge ${badgeCls}`; }
+  if (rEl && reasonText !== null) rEl.textContent = reasonText;
+  if (card && status !== null) {
+    card.style.borderColor = status === 'fail' ? 'rgba(194,65,12,0.45)' : status === 'pass' ? 'rgba(46,125,50,0.28)' : 'var(--border)';
+  }
+}
+
+function setFraudTag(idx, text, badgeCls, reasonText = null, status = null) {
+  const el = $(`ff-tag-${idx}`), rEl = $(`ff-reason-${idx}`), card = $(`ff-card-${idx}`);
+  if (el) { el.textContent = text; el.className = `badge ${badgeCls}`; }
+  if (rEl && reasonText !== null) rEl.textContent = reasonText;
+  if (card && status !== null) {
+    card.style.borderColor = status === 'red' ? 'rgba(194,65,12,0.55)' : status === 'safe' ? 'rgba(46,125,50,0.28)' : 'var(--card-border)';
+  }
+}
+
+function renderAuditToUI(audit, stockLabel) {
+  if (!audit) return;
+  lastAutoAuditState = { audit, stockLabel, overridden: false };
+  const f6 = document.querySelectorAll('.f6-check');
+  const ff = document.querySelectorAll('.fraud-flag');
+
+  audit.factors.forEach((it, i) => {
+    if (f6[i]) f6[i].checked = Boolean(it.checked);
+    setF6Tag(i, it.badge, it.badgeCls, it.reason, it.status);
+  });
+  audit.frauds.forEach((it, i) => {
+    if (ff[i]) ff[i].checked = Boolean(it.checked);
+    setFraudTag(i, it.badge, it.badgeCls, it.reason, it.status);
+  });
+
+  const passCnt = audit.factors.filter(x => x.status === 'pass').length;
+  const failCnt = audit.factors.filter(x => x.status === 'fail').length;
+  const redCnt = audit.frauds.filter(x => x.status === 'red').length;
+  const bar = $('audit-summary-bar'), txt = $('audit-summary-text'), btn = $('restore-audit-btn');
+  if (bar && txt) {
+    bar.classList.remove('hidden');
+    if (audit.isCrypto) {
+      txt.innerHTML = `<strong class="text-primary">📋 ${stockLabel}</strong> · 数字货币无企业财报，已跳过财务排雷；请切到「第1页」核对流动性与资金费率。`;
+    } else {
+      txt.innerHTML = `<strong class="text-primary">📋 系统自动财报体检</strong> · <strong>${stockLabel}</strong>（数据源：${audit.source} · ${audit.reportLabel}）｜ 基本面 <strong class="${failCnt ? 'text-warning' : 'text-success'}">${passCnt}/6 达标</strong> · 造假红灯 <strong class="${redCnt ? 'text-error' : 'text-success'}">${redCnt}/4 触发</strong> <span class="text-muted">（每项均可点击勾选手动纠正）</span>`;
+    }
+    if (btn) btn.classList.add('hidden');
+  }
+}
+
+function handleManualAuditToggle(kind, idx, checked) {
+  if (kind === 'f6') {
+    setF6Tag(idx, checked ? '✅ 已手动纠正' : '❌ 已手动取消', checked ? 'badge-primary' : 'badge-red', null, checked ? 'pass' : 'fail');
+  } else {
+    setFraudTag(idx, checked ? '❌ 手动标红灯' : '✅ 已手动解除', checked ? 'badge-red' : 'badge-primary', null, checked ? 'red' : 'safe');
+  }
+  if (lastAutoAuditState) {
+    lastAutoAuditState.overridden = true;
+    const btn = $('restore-audit-btn');
+    if (btn) btn.classList.remove('hidden');
+  }
+  evalFundamentals();
+}
+
+function restoreAutoAudit() {
+  if (!lastAutoAuditState) return;
+  renderAuditToUI(lastAutoAuditState.audit, lastAutoAuditState.stockLabel);
+  evalFundamentals();
+  showToast('已恢复系统自动财报判断');
 }
 
 async function lookupLiveTicker(raw, specificCand = null) {
@@ -2126,6 +3047,7 @@ async function lookupLiveTicker(raw, specificCand = null) {
   if (!detail && /^\d{6}$/.test(pick.code||'')) try { detail = await fetchTencentQuote((pick.code.startsWith('6')?'sh':'sz')+pick.code, pick); } catch {}
   if (!detail) throw new Error('QUOTE_ERR');
   detail.candidates = cands.slice(0, 5);
+  detail.audit = autoAuditStock(detail);
   return detail;
 }
 
@@ -2140,36 +3062,16 @@ function applyTickerToVerifier(res) {
   if (typeof res.cap === 'number' && res.cap > 0) $('ov-cap').value = res.cap;
   updateFibAndEne(); updateOvernightScreener(); updateRsiBugDemo();
 
+  const audit = res.audit || autoAuditStock(res);
+  renderAuditToUI(audit, `${res.name} (${res.code})`);
+
   // Dynamic stock-specific WACC / Cost of Equity calculation!
   const wEst = estimateStockWacc(res);
-  const notes = [], f6 = document.querySelectorAll('.f6-check');
-
-  // Reset manual-check tags honestly so user knows what is auto vs manual
-  setF6Tag(1, '待查财报', 'badge-muted');
-  setF6Tag(2, '待查财报', 'badge-muted');
-  setF6Tag(3, '待查财报', 'badge-muted');
-  setF6Tag(5, '待查财报', 'badge-muted');
-
-  if (wEst.isFinancial && f6[0]) {
-    f6[0].checked = true;
-    setF6Tag(0, '金融股豁免', 'badge-primary');
-    notes.push('金融股存款/保单属经营负债，改用股权成本 Ke 核验');
-  } else if (typeof res.debtRatio === 'number' && f6[0]) {
-    const lowDebt = res.debtRatio < 60;
-    f6[0].checked = lowDebt;
-    setF6Tag(0, `自动·负债${res.debtRatio.toFixed(0)}%`, lowDebt ? 'badge-green' : 'badge-red');
-    notes.push(`资产负债率 ${res.debtRatio.toFixed(1)}%${lowDebt ? '（健康）' : '（偏高）'}`);
-  } else {
-    setF6Tag(0, '待查财报', 'badge-muted');
-  }
-
-  if (typeof res.netYoy === 'number' && f6[4]) {
-    const prof = (res.pe === null || res.pe > 0) && res.netYoy > -30;
-    f6[4].checked = prof;
-    setF6Tag(4, `自动·净利${res.netYoy >= 0 ? '+' : ''}${res.netYoy.toFixed(0)}%`, prof ? 'badge-green' : 'badge-red');
-    if (!prof) notes.push(`盈利承压（净利同比 ${res.netYoy.toFixed(1)}%）`);
-  } else {
-    setF6Tag(4, '待查财报', 'badge-muted');
+  const notes = [];
+  if (audit.hasFin) {
+    const passCnt = audit.factors.filter(x => x.status === 'pass').length;
+    const redCnt = audit.frauds.filter(x => x.status === 'red').length;
+    notes.push(`已自动拉取${audit.reportLabel}三大财报，基本面 ${passCnt}/6 达标、造假红灯 ${redCnt}/4 触发`);
   }
 
   if (wEst.isCrypto) {
@@ -2177,16 +3079,23 @@ function applyTickerToVerifier(res) {
     $('wacc-field-label').textContent = '估算资金成本 %';
     $('wacc-basis').innerHTML = wEst.basis;
   } else {
-    if (typeof res.roe === 'number') {
+    if (audit.roicVal !== null) {
+      $('in-roic').value = +audit.roicVal.toFixed(1);
+      $('roic-field-label').textContent = '最新真实ROIC % (财报直取)';
+      notes.push(`真实ROIC ${audit.roicVal.toFixed(1)}%`);
+    } else if (typeof res.roe === 'number') {
       $('in-roic').value = +res.roe.toFixed(1);
       $('roic-field-label').textContent = '最新ROE % (可改ROIC)';
       notes.push(`ROE ${res.roe.toFixed(1)}%`);
     } else {
-      $('roic-field-label').textContent = '赚钱回报率 % (请查财报)';
+      $('roic-field-label').textContent = '赚钱回报率 % (可手改)';
     }
     $('in-wacc').value = wEst.cost;
     $('wacc-field-label').textContent = wEst.isFinancial ? '估算股权成本 Ke %' : '估算资金成本 WACC %';
-    $('wacc-basis').innerHTML = wEst.basis;
+    const roicExtra = (audit.roicVal !== null && typeof res.roe === 'number')
+      ? `<div class="mt-1">已自动优先带入财报真实 <strong>ROIC ${audit.roicVal.toFixed(1)}%</strong>（同期 ROE 为 ${res.roe.toFixed(1)}%），直接对照 WACC 更精准。</div>`
+      : '';
+    $('wacc-basis').innerHTML = wEst.basis + roicExtra;
     notes.push(`动态资金成本 ${wEst.cost}%`);
   }
   evalFundamentals();
@@ -2214,12 +3123,12 @@ function applyTickerToVerifier(res) {
           ${res.tech ? `<span class="badge badge-muted num">近60日回撤 ${res.tech.dd60}% · 年化波动 ${res.tech.annVol}%</span>` : ''}
         </div>
         <div class="flex items-center gap-1.5">
-          ${f10Url ? `<a href="${f10Url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">查F10财报 ↗</a>` : ''}
+          ${f10Url ? `<a href="${f10Url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">原始F10财报 ↗</a>` : ''}
           <button type="button" id="close-ticker-card" class="btn btn-ghost btn-sm">收起</button>
         </div>
       </div>
       ${metrics.length ? `<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">${metrics.map(([k,v])=>`<div class="p-2 rounded bg-card" style="border:1px solid var(--card-border)"><div class="text-[11px] text-muted">${k}</div><div class="num font-semibold mt-0.5">${v}</div></div>`).join('')}</div>` : ''}
-      <div class="text-muted leading-relaxed"><strong class="text-primary">已自动带入：</strong>${res.tech?'60日高低点与均线已填入「②买卖位置」；':''}${notes.length?notes.join('；')+'。':'行情已自动填入下方工具。'}标注「待查财报」的现金流/商誉/造假项可点右上角 F10 快速核对。</div>
+      <div class="text-muted leading-relaxed"><strong class="text-primary">已自动完成：</strong>${res.tech?'60日高低点与均线已填入「②买卖位置」；':''}${notes.length?notes.join('；')+'。':'行情已自动填入下方工具。'}下方 6 项体检与 4 项造假红灯已全部自动打 ✅/❌，并保留手动勾选纠正权限。</div>
       ${others.length ? `<div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t"><span class="text-muted">不是这只？点选：</span>${others.map((c,i)=>`<button type="button" class="switch-cand-btn btn btn-ghost btn-sm" data-cidx="${i}">${c.name} (${c.code})</button>`).join('')}</div>` : ''}
     </div>
   `;
@@ -2234,13 +3143,13 @@ async function fetchSingleTicker(specificCand = null) {
   const raw = ($('ticker-query').value || '').trim();
   if (!raw && !cand) { showToast('请输入简称或代码，如 隆基绿能、00700、NVDA、BTC'); return; }
   const btn = $('ticker-fetch-btn'), box = $('ticker-live-result');
-  btn.disabled = true; btn.textContent = '查询中...';
+  btn.disabled = true; btn.textContent = '体检中...';
   box.classList.remove('hidden');
-  box.innerHTML = `<div class="sub-surface p-3 text-muted">正在查询「${cand ? cand.name : raw}」的实时行情、核心财报与近 60 日 K 线...</div>`;
+  box.innerHTML = `<div class="sub-surface p-3 text-muted">正在联网拉取「${cand ? cand.name : raw}」的实时行情、三大财报明细与近 60 日 K 线，并自动执行 6 要素 + 4 红灯排雷...</div>`;
   try {
     const res = await lookupLiveTicker(raw, cand);
     applyTickerToVerifier(res);
-    showToast(`已带入 ${res.name} (${res.code}) 实时数据`);
+    showToast(`已完成 ${res.name} (${res.code}) 自动财报排雷`);
   } catch (e) {
     box.innerHTML = `<div class="sub-surface p-3 text-warning">${e && e.message === 'NOT_FOUND' ? `未找到「${raw}」，请检查拼写或改输代码（如 601012 / 00700 / NVDA / BTC）。` : '暂未连上实时行情接口（可能是网络波动），请稍后重试或点击下方示例手动验算。'}</div>`;
   } finally { btn.disabled = false; btn.textContent = '查询带入'; }
@@ -2268,12 +3177,22 @@ async function runOmniQuery(rawInput) {
   let liveRes = null, liveLine = '';
   if (!det) {
     card.classList.remove('hidden'); clearBtn.classList.remove('hidden');
-    card.innerHTML = `<div class="text-muted">正在联网查询「${txt}」并匹配风控规则...</div>`;
+    card.innerHTML = `<div class="text-muted">正在联网查询「${txt}」行情与最新财报并执行自动排雷...</div>`;
     try {
       liveRes = await lookupLiveTicker(txt);
+      const au = liveRes.audit || autoAuditStock(liveRes);
+      const passCnt = au.factors.filter(x => x.status === 'pass').length;
+      const redCnt = au.frauds.filter(x => x.status === 'red').length;
       const extras = [typeof liveRes.pe==='number'?`PE ${liveRes.pe.toFixed(1)}x`:'', typeof liveRes.roe==='number'?`ROE ${liveRes.roe.toFixed(1)}%`:'', typeof liveRes.debtRatio==='number'?`负债率 ${liveRes.debtRatio.toFixed(1)}%`:'', liveRes.tech?`60日回撤 ${liveRes.tech.dd60}%`:''].filter(Boolean).join(' · ');
       liveLine = `<div class="text-success font-semibold num">✓ ${liveRes.text}${extras ? ' ｜ ' + extras : ''}</div>`;
-      const warn = typeof liveRes.debtRatio === 'number' && liveRes.debtRatio >= 60 ? '⚠️ 负债率偏高，买前务必核实手里现金流，别盲目补仓。' : '点击右侧按钮直接查看已自动填好的排雷体检与 60 日支撑阻力位。';
+      let warn = '点击右侧按钮直接查看已自动打好 ✅/❌ 的逐项财报体检与 60 日买卖位置。';
+      if (!au.isCrypto && au.hasFin) {
+        warn = redCnt > 0
+          ? `🚨 财报排雷触发 ${redCnt} 条造假/暴雷红灯（基本面 ${passCnt}/6 达标）！点右侧查看具体触发原因，严禁抄底。`
+          : `✅ 已自动核验最新财报（${au.reportLabel}）：基本面 ${passCnt}/6 达标，造假红灯 0/4 触发。点右侧看逐项原因。`;
+      } else if (typeof liveRes.debtRatio === 'number' && liveRes.debtRatio >= 60) {
+        warn = '⚠️ 负债率偏高，点右侧查看完整排雷详情，别盲目补仓。';
+      }
       det = { market: liveRes.market, label: `${liveRes.name} (${liveRes.code})`, sym: liveRes.name, summary: warn };
     } catch {
       det = { market: '提示', label: `未查到「${txt}」`, summary: '支持直接输入股票简称（隆基绿能/茅台/腾讯/英伟达）、代码（601012/00700/NVDA/BTC）或数值（上证 2950）。' };
@@ -2306,16 +3225,33 @@ function evalFundamentals() {
   document.querySelectorAll('.f6-check').forEach(c => { if (c.checked) score += +c.dataset.weight; else miss.push(c.dataset.name); });
   const roic = +$('in-roic').value || 0, wacc = +$('in-wacc').value || 0, sp = roic - wacc;
   const frauds = Array.from(document.querySelectorAll('.fraud-flag:checked')).map(x => x.dataset.label);
-  $('roic-verdict').innerHTML = sp > 0 ? `<span class="text-success">✓ 赚的比借钱成本高 +${sp.toFixed(1)}%，是真赚钱的生意</span>` : `<span class="text-error">✕ 赚钱效率低于资金成本 (${sp.toFixed(1)}%)，越扩张越亏钱</span>`;
+
+  if (sp >= 0.3) {
+    $('roic-verdict').innerHTML = `<span class="text-success">✓ 赚的比资金成本高 +${sp.toFixed(1)}%，是真赚钱的好生意</span>`;
+  } else if (sp > -0.3) {
+    $('roic-verdict').innerHTML = `<span class="text-warning">≈ 赚钱效率与资金成本基本打平 (${sp >= 0 ? '+' : ''}${sp.toFixed(1)}%)，扩张缺乏超额回报</span>`;
+  } else {
+    $('roic-verdict').innerHTML = `<span class="text-error">✕ 赚钱效率低于资金成本 (${sp.toFixed(1)}%)，越扩张越亏钱</span>`;
+  }
 
   let badge, title, advice, ok = false;
-  if (frauds.length) { badge='badge-red'; title='一票否决 · 存在造假/暴雷隐患'; advice=`触发红灯（${frauds.join('、')}）。无论跌多便宜都直接淘汰，绝不抄底补仓！`; }
-  else if (score < 70 || sp <= 0) { badge='badge-amber'; title='体检没过关 · 别往下补仓'; advice=`得分 ${score}/100${miss.length?'（缺：'+miss.join('、')+'）':''}。这类票不能越跌越买，只能按趋势快进快出，破位立刻认错。`; }
-  else { badge='badge-green'; title='基本面过关 · 可纳入备选池'; ok=true; advice=`得分 ${score}/100，赚钱效率跑赢成本 +${sp.toFixed(1)}%，无造假红灯。确认行业地位扎实后，回调 20%–30% 可考虑分批建仓。`; }
+  if (frauds.length) {
+    badge = 'badge-red'; title = '一票否决 · 存在造假/暴雷隐患';
+    advice = `触发红灯（${frauds.join('、')}）。无论跌多便宜都直接淘汰，绝不抄底补仓！`;
+  } else if (score < 70 || sp <= -0.3) {
+    badge = 'badge-amber'; title = '体检没过关 · 别往下补仓';
+    advice = `得分 ${score}/100${miss.length ? '（未达标：' + miss.join('、') + '）' : ''}${sp <= -0.3 ? '，且赚钱效率跑输资金成本' : ''}。这类票不能越跌越买，只可按趋势快进快出，破位立刻认错。`;
+  } else if (sp < 0.3) {
+    badge = 'badge-amber'; title = '基本面尚可，但赚钱效率仅与成本打平';
+    advice = `得分 ${score}/100，无造假红灯，但回报率仅与资金成本持平（差值 ${sp >= 0 ? '+' : ''}${sp.toFixed(1)}%），缺乏超额护城河；宁可等更低估值或优选高回报龙头。`;
+  } else {
+    badge = 'badge-green'; title = '基本面过关 · 可纳入备选池'; ok = true;
+    advice = `得分 ${score}/100，赚钱效率跑赢成本 +${sp.toFixed(1)}%，无造假红灯。确认行业地位扎实后，回调 20%–30% 可考虑分批建仓。`;
+  }
 
   $('fundamental-verdict-box').innerHTML = `
     <div class="space-y-2">
-      <div class="flex items-center justify-between"><span class="badge ${badge}">${ok ? '允许分批观察' : '禁止向下补仓'}</span><strong class="num text-lg">${frauds.length?0:score}/100</strong></div>
+      <div class="flex items-center justify-between"><span class="badge ${badge}">${ok ? '允许分批观察' : '禁止向下补仓'}</span><strong class="num text-lg">${frauds.length ? 0 : score}/100</strong></div>
       <div class="text-sm font-semibold">${title}</div>
       <p class="m-0 text-xs text-muted leading-relaxed">${advice}</p>
     </div>
@@ -2716,21 +3652,64 @@ document.addEventListener('DOMContentLoaded', () => {
   // Page 2 Controls
   $('ticker-fetch-btn').addEventListener('click', () => fetchSingleTicker(null));
   $('ticker-query').addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchSingleTicker(null); });
-  document.querySelectorAll('.f6-check, .fraud-flag, #in-roic, #in-wacc').forEach(el => { el.addEventListener('input', evalFundamentals); el.addEventListener('change', evalFundamentals); });
+  document.querySelectorAll('.f6-check').forEach(el => el.addEventListener('change', () => handleManualAuditToggle('f6', +el.dataset.idx, el.checked)));
+  document.querySelectorAll('.fraud-flag').forEach(el => el.addEventListener('change', () => handleManualAuditToggle('ff', +el.dataset.idx, el.checked)));
+  ['in-roic', 'in-wacc'].forEach(id => { $(id).addEventListener('input', evalFundamentals); $(id).addEventListener('change', evalFundamentals); });
+  $('restore-audit-btn').addEventListener('click', restoreAutoAudit);
   document.querySelectorAll('.case-preset-btn').forEach(b => b.addEventListener('click', () => {
-    const f6 = document.querySelectorAll('.f6-check'), ff = document.querySelectorAll('.fraud-flag'); ff.forEach(x => x.checked = false);
-    for (let i = 0; i < 6; i++) setF6Tag(i, '教学示例', 'badge-primary');
+    let mockRes, label, roicV, waccV, basisHtml;
     if (b.dataset.case === 'nvda') {
-      f6.forEach(x => x.checked = true); $('in-roic').value = 48.0; $('in-wacc').value = 11.2; $('ticker-query').value = 'NVDA';
-      $('wacc-basis').innerHTML = '<strong>示例说明（美股高波动科技龙头）：</strong>美债10Y ~5.0% + 美股风险溢价 4.3% × 高波动β ~1.45，低负债高市值，WACC 约 <strong>11.2%</strong>。';
+      label = '英伟达 NVDA（优质龙头示例）'; roicV = 48.0; waccV = 11.2; $('ticker-query').value = 'NVDA';
+      mockRes = { name: '英伟达', code: 'NVDA', market: '美股', debtRatio: 33.2, roe: 62.0, netYoy: 85.0, fin: {
+        ok: true, source: '教学示例财报', reportLabel: '优质龙头参考', unit: '美元', isFinancial: false,
+        totalAssets: 1100e8, totalLiab: 365e8, parentEquity: 735e8, debtRatio: 33.2,
+        monetaryFunds: 380e8, cash: 430e8, interestDebt: 105e8, hasDebtDetail: true,
+        goodwill: 48e8, hasGoodwillField: true,
+        receivables: 170e8, receivablesYoy: 45, inventory: 75e8, inventoryYoy: 32,
+        otherRece: 12e8, otherReceYoy: 10, prepayment: 20e8, prepaymentYoy: 15,
+        cip: 18e8, prevCip: 15e8, fixedAsset: 62e8,
+        revenue: 1300e8, revenueYoy: 78, opExRatio: 13.5, prevOpExRatio: 15.2, sgaRatio: 3.2, prevSgaRatio: 3.8, rdRatio: 10.3,
+        interestExpense: 2.5e8, interestIncome: 16e8, netProfit: 720e8, netProfitYoy: 85, deductProfit: 710e8, deductProfitYoy: 86,
+        ocf: 640e8, capex: 32e8, fcf: 608e8, roic: 48.0, roe: 62.0
+      }};
+      basisHtml = '<strong>示例说明（美股高波动科技龙头）：</strong>美债10Y ~5.0% + 美股风险溢价 4.3% × 高波动β ~1.45，低负债高市值，WACC 约 <strong>11.2%</strong>。';
     } else if (b.dataset.case === 'trap') {
-      f6.forEach((x, i) => x.checked = i === 4); ff[0].checked = true; ff[1].checked = true; $('in-roic').value = 4.2; $('in-wacc').value = 7.8; $('ticker-query').value = '造假雷区示例';
-      setF6Tag(0, '高负债警报', 'badge-red');
-      $('wacc-basis').innerHTML = '<strong>示例说明（高负债雷区）：</strong>虽处低无风险利率环境，但信用利差走阔推高债务成本，资金成本约 <strong>7.8%</strong>，明显高于 4.2% 回报率。';
+      label = '高危雷区示例（存贷双高 + 应收压货）'; roicV = 4.2; waccV = 7.8; $('ticker-query').value = '造假雷区示例';
+      mockRes = { name: '造假雷区示例', code: 'ST示例', market: '沪A', debtRatio: 74.5, roe: 4.2, netYoy: -12.0, fin: {
+        ok: true, source: '教学示例财报', reportLabel: '高危反面教材', unit: '元', isFinancial: false,
+        totalAssets: 300e8, totalLiab: 223.5e8, parentEquity: 76.5e8, debtRatio: 74.5,
+        monetaryFunds: 88e8, cash: 88e8, interestDebt: 112e8, hasDebtDetail: true,
+        goodwill: 28e8, hasGoodwillField: true,
+        receivables: 65e8, receivablesYoy: 48.5, inventory: 58e8, inventoryYoy: 41.2,
+        otherRece: 24e8, otherReceYoy: 135.0, prepayment: 15e8, prepaymentYoy: 62.0,
+        cip: 46e8, prevCip: 44e8, fixedAsset: 52e8,
+        revenue: 120e8, revenueYoy: 6.2, opExRatio: 28.5, prevOpExRatio: 21.0, sgaRatio: 26.8, prevSgaRatio: 19.5, rdRatio: 1.7,
+        interestExpense: 5.8e8, interestIncome: 0.4e8, netProfit: 4.5e8, netProfitYoy: -12, deductProfit: 1.8e8, deductProfitYoy: -58,
+        ocf: -3.2e8, capex: 8.5e8, fcf: -11.7e8, roic: 4.2, roe: 4.2
+      }};
+      basisHtml = '<strong>示例说明（高负债雷区）：</strong>信用利差走阔推高债务成本，资金成本约 <strong>7.8%</strong>，明显高于 4.2% 回报率。';
     } else {
-      f6.forEach(x => x.checked = true); $('in-roic').value = 31.0; $('in-wacc').value = 6.2; $('ticker-query').value = '600519'; $('rsi-price-test').value = 1500; updateRsiBugDemo();
-      $('wacc-basis').innerHTML = '<strong>示例说明（A股低波消费蓝筹）：</strong>中债10Y ~1.5% + A股风险溢价 5.5% × 低波动β ~0.85，几乎无有息负债，WACC 约 <strong>6.2%</strong>。';
+      label = '贵州茅台 600519（高价蓝筹示例）'; roicV = 31.0; waccV = 6.2; $('ticker-query').value = '600519'; $('rsi-price-test').value = 1500; updateRsiBugDemo();
+      mockRes = { name: '贵州茅台', code: '600519', market: '沪A', debtRatio: 18.8, roe: 33.5, netYoy: 15.2, fin: {
+        ok: true, source: '教学示例财报', reportLabel: '高价蓝筹参考', unit: '元', isFinancial: false,
+        totalAssets: 2850e8, totalLiab: 536e8, parentEquity: 2240e8, debtRatio: 18.8,
+        monetaryFunds: 1620e8, cash: 1620e8, interestDebt: 4e8, hasDebtDetail: true,
+        goodwill: 0, hasGoodwillField: true,
+        receivables: 1.2e8, receivablesYoy: 5.0, inventory: 480e8, inventoryYoy: 12.4,
+        otherRece: 2.5e8, otherReceYoy: 4.0, prepayment: 6.0e8, prepaymentYoy: 3.0,
+        cip: 52e8, prevCip: 48e8, fixedAsset: 220e8,
+        revenue: 1700e8, revenueYoy: 15.6, opExRatio: 8.9, prevOpExRatio: 9.2, sgaRatio: 8.7, prevSgaRatio: 9.0, rdRatio: 0.2,
+        interestExpense: 0.1e8, interestIncome: 19.5e8, netProfit: 860e8, netProfitYoy: 15.2, deductProfit: 858e8, deductProfitYoy: 15.3,
+        ocf: 890e8, capex: 38e8, fcf: 852e8, roic: 31.0, roe: 33.5
+      }};
+      basisHtml = '<strong>示例说明（A股低波消费蓝筹）：</strong>中债10Y ~1.5% + A股风险溢价 5.5% × 低波动β ~0.85，几乎无有息负债，WACC 约 <strong>6.2%</strong>。';
     }
+    const au = autoAuditStock(mockRes);
+    renderAuditToUI(au, label);
+    $('in-roic').value = roicV; $('in-wacc').value = waccV;
+    $('roic-field-label').textContent = '示例真实ROIC %';
+    $('wacc-field-label').textContent = '示例资金成本 WACC %';
+    $('wacc-basis').innerHTML = basisHtml;
     evalFundamentals(); showToast(`已填入${b.textContent}`);
   }));
   $('toggle-tdx-btn').addEventListener('click', () => {
