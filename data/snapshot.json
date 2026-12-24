@@ -1,7 +1,7 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-24T05:49:19Z",
-    "updatedAtCst": "2026-12-24 13:49 CST",
+    "updatedAtUtc": "2026-12-24T06:31:35Z",
+    "updatedAtCst": "2026-12-24 14:31 CST",
     "generator": "scripts/update_data.py",
     "successSources": 6,
     "totalSources": 6
@@ -13,10 +13,10 @@
   },
   "market": {
     "fedCycle": "hiking",
-    "us10y": 5.02,
+    "us10y": 5.01,
     "hyOas": 358,
-    "gold": 3663,
-    "oil": 80.8,
+    "gold": 3672,
+    "oil": 80.6,
     "goldStock": "gold_defies_rates",
     "yieldCurve": "normal",
     "recession": "no",
@@ -24,8 +24,8 @@
     "usdcny": 6.7,
     "month": 12,
     "megaIpo": "no",
-    "sh": 3579,
-    "cnVol": 0.93,
+    "sh": 3581,
+    "cnVol": 1.06,
     "cn10y": 1.54,
     "cnPattern": "range",
     "cnTarget": "dividend",
@@ -46,28 +46,28 @@
     "dowTheory": "neutral",
     "vix": 15.7,
     "ndxDay": 1.14,
-    "btc": 47498,
-    "btcDd": -56.0,
-    "eth": 1539,
-    "btcd": 53.9,
+    "btc": 47827,
+    "btcDd": -55.7,
+    "eth": 1547,
+    "btcd": 54.0,
     "cryptoFng": 13,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot",
     "cnVolStatus": "intraday",
-    "cnVolEst": 1.32,
-    "cnVolNote": "盘中截至 13:49 累计（推算全天约 1.32万亿）"
+    "cnVolEst": 1.21,
+    "cnVolNote": "盘中截至 14:31 累计（推算全天约 1.21万亿）"
   },
   "sources": [
     {
       "name": "东方财富 (沪深全市场成交/港指)",
       "status": "ok",
-      "detail": "上证 3579 · 沪深两市 0.93万亿（盘中截至 13:49 累计（推算全天约 1.32万亿））· 恒指 22,697"
+      "detail": "上证 3581 · 沪深两市 1.06万亿（盘中截至 14:31 累计（推算全天约 1.21万亿））· 恒指 22,697"
     },
     {
       "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
       "status": "ok",
-      "detail": "SPX 7378 · 美债10Y 5.02% · 黄金 $3663 · 中债10Y 1.54%"
+      "detail": "SPX 7378 · 美债10Y 5.01% · 黄金 $3672 · 中债10Y 1.54%"
     },
     {
       "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
@@ -77,7 +77,7 @@
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
       "status": "ok",
-      "detail": "BTC $47,498 · BTC.D 53.9% · 费率 0.010%"
+      "detail": "BTC $47,827 · BTC.D 54.0% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
