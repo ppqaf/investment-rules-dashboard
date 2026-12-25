@@ -1983,19 +1983,114 @@ const CRYPTO_ALIAS = {
 };
 const safeNum = (v) => (typeof v === 'number' && !isNaN(v) ? v : null);
 
+// Primary-exchange alias fast-path for popular Chinese queries that Eastmoney suggest often mis-ranks (e.g. German NVD before US NVDA)
+const HOT_STOCK_ALIAS = {
+  '英伟达': { quoteId: '105.NVDA', code: 'NVDA', name: '英伟达', market: '美股' },
+  '英伟达公司': { quoteId: '105.NVDA', code: 'NVDA', name: '英伟达', market: '美股' },
+  'NVIDIA': { quoteId: '105.NVDA', code: 'NVDA', name: '英伟达', market: '美股' },
+  'NVDA': { quoteId: '105.NVDA', code: 'NVDA', name: '英伟达', market: '美股' },
+  '苹果': { quoteId: '105.AAPL', code: 'AAPL', name: '苹果', market: '美股' },
+  '苹果公司': { quoteId: '105.AAPL', code: 'AAPL', name: '苹果', market: '美股' },
+  'AAPL': { quoteId: '105.AAPL', code: 'AAPL', name: '苹果', market: '美股' },
+  '特斯拉': { quoteId: '105.TSLA', code: 'TSLA', name: '特斯拉', market: '美股' },
+  'TSLA': { quoteId: '105.TSLA', code: 'TSLA', name: '特斯拉', market: '美股' },
+  '微软': { quoteId: '105.MSFT', code: 'MSFT', name: '微软', market: '美股' },
+  '微软公司': { quoteId: '105.MSFT', code: 'MSFT', name: '微软', market: '美股' },
+  'MSFT': { quoteId: '105.MSFT', code: 'MSFT', name: '微软', market: '美股' },
+  '谷歌': { quoteId: '105.GOOGL', code: 'GOOGL', name: '谷歌-A', market: '美股' },
+  'GOOGL': { quoteId: '105.GOOGL', code: 'GOOGL', name: '谷歌-A', market: '美股' },
+  'GOOG': { quoteId: '105.GOOG', code: 'GOOG', name: '谷歌-C', market: '美股' },
+  '亚马逊': { quoteId: '105.AMZN', code: 'AMZN', name: '亚马逊', market: '美股' },
+  'AMZN': { quoteId: '105.AMZN', code: 'AMZN', name: '亚马逊', market: '美股' },
+  'META': { quoteId: '105.META', code: 'META', name: 'Meta Platforms', market: '美股' },
+  '脸书': { quoteId: '105.META', code: 'META', name: 'Meta Platforms', market: '美股' },
+  '台积电': { quoteId: '106.TSM', code: 'TSM', name: '台积电', market: '美股' },
+  'TSM': { quoteId: '106.TSM', code: 'TSM', name: '台积电', market: '美股' },
+  '博通': { quoteId: '105.AVGO', code: 'AVGO', name: '博通', market: '美股' },
+  'AVGO': { quoteId: '105.AVGO', code: 'AVGO', name: '博通', market: '美股' },
+  'AMD': { quoteId: '105.AMD', code: 'AMD', name: 'AMD', market: '美股' },
+  '超微半导体': { quoteId: '105.AMD', code: 'AMD', name: 'AMD', market: '美股' },
+  '奈飞': { quoteId: '105.NFLX', code: 'NFLX', name: '奈飞', market: '美股' },
+  'NFLX': { quoteId: '105.NFLX', code: 'NFLX', name: '奈飞', market: '美股' },
+  '伯克希尔': { quoteId: '106.BRK_B', code: 'BRK_B', name: '伯克希尔-B', market: '美股' },
+  '礼来': { quoteId: '106.LLY', code: 'LLY', name: '礼来', market: '美股' },
+  '可口可乐': { quoteId: '106.KO', code: 'KO', name: '可口可乐', market: '美股' },
+  '沃尔玛': { quoteId: '106.WMT', code: 'WMT', name: '沃尔玛', market: '美股' },
+  '好市多': { quoteId: '105.COST', code: 'COST', name: '开市客(Costco)', market: '美股' },
+  '甲骨文': { quoteId: '106.ORCL', code: 'ORCL', name: '甲骨文', market: '美股' },
+  '高通': { quoteId: '105.QCOM', code: 'QCOM', name: '高通', market: '美股' },
+  '英特尔': { quoteId: '105.INTC', code: 'INTC', name: '英特尔', market: '美股' },
+  '拼多多': { quoteId: '105.PDD', code: 'PDD', name: '拼多多', market: '美股' },
+  '阿里巴巴': { quoteId: '106.BABA', code: 'BABA', name: '阿里巴巴', market: '美股' },
+  '腾讯': { quoteId: '116.00700', code: '00700', name: '腾讯控股', market: '港股' },
+  '腾讯控股': { quoteId: '116.00700', code: '00700', name: '腾讯控股', market: '港股' },
+  '美团': { quoteId: '116.03690', code: '03690', name: '美团-W', market: '港股' },
+  '小米': { quoteId: '116.01810', code: '01810', name: '小米集团-W', market: '港股' },
+  '茅台': { quoteId: '1.600519', code: '600519', name: '贵州茅台', market: '沪A' },
+  '贵州茅台': { quoteId: '1.600519', code: '600519', name: '贵州茅台', market: '沪A' }
+};
+
 function classifyMarket(sec, code, qid) {
-  if (sec && /港/.test(sec)) return '港股';
-  if (sec && /美|纳斯|纽交/.test(sec)) return '美股';
-  if (sec && /沪|深|京|A/.test(sec)) return sec;
-  if (qid && qid.startsWith('116.')) return '港股';
   if (qid && /^(105|106|107)\./.test(qid)) return '美股';
+  if (qid && qid.startsWith('116.')) return '港股';
+  if (qid && qid.startsWith('153.')) return '美股OTC';
+  if (qid && qid.startsWith('157.')) return '德股';
+  if (sec && /港/.test(sec)) return '港股';
+  if (sec && /粉单|OTC/i.test(sec)) return '美股OTC';
+  if (sec && /德|英|日|欧/.test(sec)) return sec;
+  if (sec && /美|纳斯|纽交/.test(sec)) return '美股';
+  if (sec && /沪|深|京|A|创业|科创/.test(sec)) return sec;
   if (/^\d{6}$/.test(code || '')) return code.startsWith('6') ? '沪A' : (code.startsWith('30') ? '创业板' : '深A');
   return sec || '证券';
 }
 
+function scoreSearchCandidate(c, rawQuery) {
+  const q = String(rawQuery || '').trim().toUpperCase();
+  const code = String(c.code || '').toUpperCase();
+  const name = String(c.name || '').toUpperCase();
+  const qid = String(c.quoteId || '');
+  const mkt = String(c.market || '');
+  const isPrimaryUS = /^(105|106|107)\./.test(qid) || (mkt === '美股' && !/^153\./.test(qid));
+  const isPrimaryA = /^(0|1)\.\d{6}$/.test(qid) || /^(沪A|深A|创业板|科创板|北A)/.test(mkt);
+  const isPrimaryHK = (qid.startsWith('116.') || mkt === '港股') && /^\d{5}$/.test(code) && Number(code) < 10000;
+  const isSecondaryJunk = /德股|英股|日股|欧股|OTC|粉单|权证|涡轮|牛熊|债券|期权|期货|指数/.test(mkt) || /^(153|154|155|156|157|158)\./.test(qid);
+
+  let score = 0;
+  if (isPrimaryUS || isPrimaryA || isPrimaryHK) score += 100;
+  else if (!isSecondaryJunk) score += 45;
+  else score -= 40;
+
+  if (code === q) score += 80;
+  else if (name === q) score += 60;
+  else if (name.includes(q) && q.length >= 2) score += 25;
+
+  // Slightly prefer NASDAQ/NYSE US main equity when query looks like English ticker (e.g. NVDA, AAPL, PLTR)
+  if (/^[A-Z]{1,5}(\.[A-Z])?$/.test(q) && isPrimaryUS) score += 35;
+  // Avoid warrants/ETFs when stock exists
+  if (/ETF|LOF|指数|两倍|三倍|做空|反向/i.test(c.name || '')) score -= 25;
+  return score;
+}
+
+function rankSearchCandidates(list, rawQuery) {
+  const seen = new Set();
+  const dedup = [];
+  for (const c of list || []) {
+    if (!c || !c.code) continue;
+    const key = `${c.quoteId || ''}|${c.market}|${c.code}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    dedup.push(c);
+  }
+  return dedup.sort((a, b) => scoreSearchCandidate(b, rawQuery) - scoreSearchCandidate(a, rawQuery));
+}
+
 async function searchEastmoney(q) {
-  const d = await jsonpRequest(`https://searchapi.eastmoney.com/api/suggest/get?input=${encodeURIComponent(q)}&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=6`, 'cb', 6500);
-  return (d?.QuotationCodeTable?.Data || []).map(r => ({ quoteId: r.QuoteID, code: r.Code, name: r.Name, market: classifyMarket(r.SecurityTypeName || r.Classify, r.Code, r.QuoteID) }));
+  const d = await jsonpRequest(`https://searchapi.eastmoney.com/api/suggest/get?input=${encodeURIComponent(q)}&type=14&token=D43BF722C8E33BDC906FB84D85E326E8&count=16`, 'cb', 6500);
+  const rawList = (d?.QuotationCodeTable?.Data || []).map(r => ({
+    quoteId: r.QuoteID, code: r.Code, name: r.Name,
+    market: classifyMarket(r.SecurityTypeName || r.Classify, r.Code, r.QuoteID)
+  }));
+  return rankSearchCandidates(rawList, q);
 }
 
 async function searchTencent(q) {
@@ -2005,14 +2100,16 @@ async function searchTencent(q) {
   raw.split('^').forEach(seg => {
     const p = seg.split('~');
     if (p.length < 4 || !['sh','sz','hk','us'].includes(p[0])) return;
-    const mkt = p[0], base = mkt === 'us' ? p[1].split('.')[0].toUpperCase() : p[1].toUpperCase();
+    const mkt = p[0], parts = p[1].split('.');
+    const base = mkt === 'us' ? parts[0].toUpperCase() : p[1].toUpperCase();
+    const usEx = mkt === 'us' ? (parts[1] === 'N' ? '106' : parts[1] === 'A' ? '107' : '105') : null;
     res.push({
-      quoteId: mkt === 'sh' ? `1.${base}` : mkt === 'sz' ? `0.${base}` : mkt === 'hk' ? `116.${base}` : null,
+      quoteId: mkt === 'sh' ? `1.${base}` : mkt === 'sz' ? `0.${base}` : mkt === 'hk' ? `116.${base}` : `${usEx}.${base}`,
       txSym: mkt === 'us' ? `us${base}` : `${mkt}${base}`, code: base, name: p[2],
       market: mkt === 'sh' ? '沪A' : mkt === 'sz' ? '深A' : mkt === 'hk' ? '港股' : '美股'
     });
   });
-  return res.slice(0, 6);
+  return rankSearchCandidates(res, q).slice(0, 8);
 }
 
 // ---- Live Multi-Market Financial Statement Fetcher (A-Share / HK / US via Zero-CORS JSONP) ----
@@ -2044,6 +2141,8 @@ function normCurrencyUnit(raw, market) {
   if (s.includes('USD') || s.includes('美元')) return '美元';
   if (s.includes('HKD') || s.includes('港元') || s.includes('港币')) return '港元';
   if (s.includes('CNY') || s.includes('RMB') || s.includes('人民币')) return '元';
+  if (s.includes('TWD') || s.includes('新台币')) return '新台币';
+  if (s.includes('EUR') || s.includes('欧元')) return '欧元';
   if (market === '美股') return '美元';
   if (market === '港股') return '港元';
   return '元';
@@ -2066,8 +2165,8 @@ function formatReportLabel(row) {
 async function fetchEmDatacenter(reportName, filter, opts = {}) {
   const {
     hosts = [
-      'https://datacenter.eastmoney.com/securities/api/data/v1/get',
-      'https://datacenter-web.eastmoney.com/api/data/v1/get'
+      'https://datacenter-web.eastmoney.com/api/data/v1/get',
+      'https://datacenter.eastmoney.com/securities/api/data/v1/get'
     ],
     sortColumns = 'REPORT_DATE',
     sortTypes = '-1',
@@ -2104,13 +2203,12 @@ function findSameSeasonPrior(rows, latestRow) {
     return d.startsWith(`${targetYear}-${md}`);
   });
   if (exact) return exact;
-  // Fallback for non-calendar fiscal year companies: find row roughly 11–13 months earlier
   const t0 = Date.parse(d0);
   if (!isNaN(t0)) {
     const near = rows.slice(1).find(r => {
       const t = Date.parse(String(r.REPORT_DATE || r.reportDate || '').slice(0, 10));
       const days = (t0 - t) / 86400000;
-      return days >= 320 && days <= 410;
+      return days >= 310 && days <= 420;
     });
     if (near) return near;
   }
@@ -2133,11 +2231,15 @@ function pivotLongFinRows(rows, itemKey) {
     const k = `${reportDate}|${dtc}`;
     let b = byKey.get(k);
     if (!b) {
-      b = { reportDate, REPORT_DATE: reportDate, REPORT_TYPE: rtype, REPORT: r.REPORT || '', CURRENCY: r.CURRENCY || r.CURRENCY_ABBR || '', isQOnly, items: new Map() };
+      b = { reportDate, REPORT_DATE: reportDate, REPORT_TYPE: rtype, REPORT: r.REPORT || '', CURRENCY: r.CURRENCY || r.CURRENCY_ABBR || '', isQOnly, items: new Map(), yoy: new Map() };
       byKey.set(k, b);
     }
     const nm = String(r[itemKey] || '').trim();
-    if (nm) b.items.set(nm, FIN_NUM(r.AMOUNT));
+    if (nm) {
+      b.items.set(nm, FIN_NUM(r.AMOUNT));
+      const y = FIN_NUM(r.YOY_RATIO);
+      if (y !== null) b.yoy.set(nm, y);
+    }
   }
   const byDate = new Map();
   for (const b of byKey.values()) {
@@ -2149,10 +2251,17 @@ function pivotLongFinRows(rows, itemKey) {
   return [...byDate.values()].sort((a, b) => b.reportDate.localeCompare(a.reportDate));
 }
 
-function pickFromMap(map, keys) {
+function pickFromMap(map, keys, regexes = null) {
   if (!map) return null;
   for (const k of keys) {
     if (map.has(k) && map.get(k) !== null) return map.get(k);
+  }
+  if (regexes) {
+    for (const re of regexes) {
+      for (const [k, v] of map.entries()) {
+        if (v !== null && re.test(k)) return v;
+      }
+    }
   }
   return null;
 }
@@ -2160,9 +2269,23 @@ function pickFromMap(map, keys) {
 function sumFromMap(map, keyGroups) {
   if (!map) return { sum: 0, found: false };
   let sum = 0, found = false;
+  const used = new Set();
   for (const grp of keyGroups) {
-    const v = pickFromMap(map, grp);
-    if (v !== null) { sum += v; found = true; }
+    const keys = Array.isArray(grp) ? grp : grp.keys;
+    const regexes = Array.isArray(grp) ? null : grp.re;
+    let matchedKey = null, matchedVal = null;
+    for (const k of keys) {
+      if (!used.has(k) && map.has(k) && map.get(k) !== null) { matchedKey = k; matchedVal = map.get(k); break; }
+    }
+    if (matchedVal === null && regexes) {
+      for (const re of regexes) {
+        for (const [k, v] of map.entries()) {
+          if (!used.has(k) && v !== null && re.test(k)) { matchedKey = k; matchedVal = v; break; }
+        }
+        if (matchedVal !== null) break;
+      }
+    }
+    if (matchedVal !== null) { used.add(matchedKey); sum += Math.max(0, matchedVal); found = true; }
   }
   return { sum, found };
 }
@@ -2310,12 +2433,17 @@ async function fetchEastmoneyFinancials(cand) {
   // 2. Hong Kong Stocks (Eastmoney HK F10 Pivoted Statements + Main Indicators)
   if (isHK) {
     const hkCode = code.padStart(5, '0');
-    const flt = `(SECURITY_CODE="${hkCode}")`;
+    const fltSecu = `(SECUCODE="${hkCode}.HK")`;
+    const fltCode = `(SECURITY_CODE="${hkCode}")`;
+    const fetchHk = async (rpt, pageSize) => {
+      const r1 = await fetchEmDatacenter(rpt, fltSecu, { pageSize, source: 'F10', client: 'PC' });
+      return r1.length ? r1 : fetchEmDatacenter(rpt, fltCode, { pageSize, source: 'F10', client: 'PC' });
+    };
     const [mainRows, balRaw, incRaw, cfRaw] = await Promise.all([
-      fetchEmDatacenter('RPT_HKF10_FN_MAININDICATOR', flt, { pageSize: 6, source: 'F10', client: 'PC' }),
-      fetchEmDatacenter('RPT_HKF10_FN_BALANCE_PC', flt, { pageSize: 260, source: 'F10', client: 'PC' }),
-      fetchEmDatacenter('RPT_HKF10_FN_INCOME_PC', flt, { pageSize: 200, source: 'F10', client: 'PC' }),
-      fetchEmDatacenter('RPT_HKF10_FN_CASHFLOW_PC', flt, { pageSize: 200, source: 'F10', client: 'PC' })
+      fetchHk('RPT_HKF10_FN_MAININDICATOR', 8),
+      fetchHk('RPT_HKF10_FN_BALANCE_PC', 500),
+      fetchHk('RPT_HKF10_FN_INCOME_PC', 400),
+      fetchHk('RPT_HKF10_FN_CASHFLOW_PC', 400)
     ]);
     const balList = pivotLongFinRows(balRaw, 'STD_ITEM_NAME');
     const incList = pivotLongFinRows(incRaw, 'STD_ITEM_NAME');
@@ -2328,6 +2456,7 @@ async function fetchEastmoneyFinancials(cand) {
     const c0 = cfList[0] || null;
     const unit = normCurrencyUnit(m0?.CURRENCY || b0?.CURRENCY || i0?.CURRENCY, '港股');
     const isFinancial = /银行|保险|证券|人寿|平安|太保|招行|工行|建行|农行|中行|交行|汇丰|友邦|港交所|财险|金融/.test(cand.name || '');
+    const hasFullBalance = Boolean(b0 && b0.items.size > 10);
 
     const totalAssets = pickFromMap(b0?.items, ['总资产', '资产总计']);
     const totalLiab = pickFromMap(b0?.items, ['总负债', '负债合计']);
@@ -2335,88 +2464,118 @@ async function fetchEastmoneyFinancials(cand) {
     const parentEquity = pickFromMap(b0?.items, ['股东权益', '归属于母公司股东权益', '总权益']) ?? totalEquity;
     const debtRatio = FIN_NUM(m0?.DEBT_ASSET_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
 
-    const monetaryFunds = pickFromMap(b0?.items, ['现金及等价物', '现金及现金等价物']);
-    const shortDep = pickFromMap(b0?.items, ['短期存款', '定期存款', '交易性金融资产']) ?? 0;
+    const monetaryFunds = pickFromMap(b0?.items, ['现金及等价物', '现金及现金等价物'], [/现金及.*等价物/]);
+    const shortDep = pickFromMap(b0?.items, ['短期存款', '定期存款', '交易性金融资产', '短期投资']) ?? 0;
     const cash = monetaryFunds !== null ? monetaryFunds + Math.max(0, shortDep) : null;
     const debtSum = sumFromMap(b0?.items, [
-      ['短期贷款', '短期借款'], ['长期贷款', '长期借款'], ['应付债券', '债券'], ['租赁负债'], ['银行贷款']
+      { keys: ['短期贷款', '短期借款'], re: [/短期(贷款|借款|债务)/] },
+      { keys: ['一年内到期的非流动负债', '一年内到期的长期贷款'], re: [/一年内到期/] },
+      { keys: ['长期贷款', '长期借款'], re: [/长期(贷款|借款|债务)/] },
+      { keys: ['应付债券', '债券'], re: [/应付债券/] },
+      { keys: ['租赁负债'], re: [/租赁负债/] },
+      { keys: ['银行贷款'], re: [/^银行贷款$/] }
     ]);
-    const hasDebtDetail = Boolean(b0 && b0.items.size > 10);
+    const hasDebtDetail = hasFullBalance;
     const interestDebt = debtSum.sum;
 
     const gwVal = pickFromMap(b0?.items, ['商誉']);
-    const hasGoodwillField = Boolean(b0 && b0.items.size > 10);
+    const hasGoodwillField = hasFullBalance;
     const goodwill = gwVal ?? 0;
 
-    const receivables = pickFromMap(b0?.items, ['应收帐款', '应收账款', '贸易应收款']);
-    const prevRece = pickFromMap(bYoy?.items, ['应收帐款', '应收账款', '贸易应收款']);
+    const receivables = pickFromMap(b0?.items, ['应收帐款', '应收账款', '贸易应收款'], [/应收[账帐]款/]);
+    const prevRece = pickFromMap(bYoy?.items, ['应收帐款', '应收账款', '贸易应收款'], [/应收[账帐]款/]);
+    const receivablesYoy = pickFromMap(b0?.yoy, ['应收帐款', '应收账款', '贸易应收款']) ?? calcYoyPct(receivables, prevRece);
     const inventory = pickFromMap(b0?.items, ['存货']);
     const prevInv = pickFromMap(bYoy?.items, ['存货']);
+    const inventoryYoy = pickFromMap(b0?.yoy, ['存货']) ?? calcYoyPct(inventory, prevInv);
     const otherRece = pickFromMap(b0?.items, ['预付款按金及其他应收款', '其他应收款', '预付款及其他应收款']);
     const prevOtherRece = pickFromMap(bYoy?.items, ['预付款按金及其他应收款', '其他应收款', '预付款及其他应收款']);
+    const otherReceYoy = pickFromMap(b0?.yoy, ['预付款按金及其他应收款', '其他应收款', '预付款及其他应收款']) ?? calcYoyPct(otherRece, prevOtherRece);
     const prepayment = pickFromMap(b0?.items, ['预付款项', '预付费用']);
     const prevPrepay = pickFromMap(bYoy?.items, ['预付款项', '预付费用']);
+    const prepaymentYoy = pickFromMap(b0?.yoy, ['预付款项', '预付费用']) ?? calcYoyPct(prepayment, prevPrepay);
     const cip = pickFromMap(b0?.items, ['在建工程']);
     const prevCip = pickFromMap(bYoy?.items, ['在建工程']);
-    const fixedAsset = pickFromMap(b0?.items, ['物业厂房及设备', '固定资产']);
+    const fixedAsset = pickFromMap(b0?.items, ['物业厂房及设备', '固定资产'], [/物业.*设备/]);
 
     const revenue = pickFromMap(i0?.items, ['营运收入', '营业额', '营业收入']) ?? FIN_NUM(m0?.OPERATE_INCOME);
     const prevRevenue = pickFromMap(iYoy?.items, ['营运收入', '营业额', '营业收入']);
-    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? calcYoyPct(revenue, prevRevenue);
+    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? pickFromMap(i0?.yoy, ['营运收入', '营业额', '营业收入']) ?? calcYoyPct(revenue, prevRevenue);
 
-    const sExp = pickFromMap(i0?.items, ['销售及分销费用', '销售费用']);
-    const aExp = pickFromMap(i0?.items, ['行政开支', '管理费用']);
-    const rExp = pickFromMap(i0?.items, ['研发费用', '研发开支']);
-    const psExp = pickFromMap(iYoy?.items, ['销售及分销费用', '销售费用']);
-    const paExp = pickFromMap(iYoy?.items, ['行政开支', '管理费用']);
-    const prExp = pickFromMap(iYoy?.items, ['研发费用', '研发开支']);
-    const hasOpEx = revenue > 0 && (sExp !== null || aExp !== null);
+    const sExp = pickFromMap(i0?.items, ['销售及分销费用', '销售费用'], [/销售.*费用/]);
+    const aExp = pickFromMap(i0?.items, ['行政开支', '管理费用', '一般及行政费用'], [/行政开支|管理费用/]);
+    const rExp = pickFromMap(i0?.items, ['研发费用', '研发开支'], [/研发/]);
+    const psExp = pickFromMap(iYoy?.items, ['销售及分销费用', '销售费用'], [/销售.*费用/]);
+    const paExp = pickFromMap(iYoy?.items, ['行政开支', '管理费用', '一般及行政费用'], [/行政开支|管理费用/]);
+    const prExp = pickFromMap(iYoy?.items, ['研发费用', '研发开支'], [/研发/]);
+    const hasOpEx = revenue > 0 && (sExp !== null || aExp !== null || rExp !== null);
     const opExRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0) + Math.abs(rExp || 0)) / revenue) * 100 : null;
     const sgaRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0)) / revenue) * 100 : null;
     const rdRatio = (revenue > 0 && rExp !== null) ? (Math.abs(rExp) / revenue) * 100 : null;
-    const hasPrevOpEx = prevRevenue > 0 && (psExp !== null || paExp !== null);
+    const hasPrevOpEx = prevRevenue > 0 && (psExp !== null || paExp !== null || prExp !== null);
     const prevOpExRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0) + Math.abs(prExp || 0)) / prevRevenue) * 100 : null;
     const prevSgaRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0)) / prevRevenue) * 100 : null;
 
     const interestExpense = Math.abs(pickFromMap(i0?.items, ['融资成本', '利息支出']) ?? 0) || null;
     const netProfit = pickFromMap(i0?.items, ['股东应占溢利', '除税后溢利']) ?? FIN_NUM(m0?.HOLDER_PROFIT);
     const prevNetProfit = pickFromMap(iYoy?.items, ['股东应占溢利', '除税后溢利']);
-    const netProfitYoy = FIN_NUM(m0?.HOLDER_PROFIT_YOY) ?? calcYoyPct(netProfit, prevNetProfit);
+    const netProfitYoy = FIN_NUM(m0?.HOLDER_PROFIT_YOY) ?? pickFromMap(i0?.yoy, ['股东应占溢利', '除税后溢利']) ?? calcYoyPct(netProfit, prevNetProfit);
+    const grossMargin = FIN_NUM(m0?.GROSS_PROFIT_RATIO);
 
-    const ocf = pickFromMap(c0?.items, ['经营业务现金净额', '经营活动现金流量净额']);
-    const capexRaw = pickFromMap(c0?.items, ['购置物业厂房及设备', '购买固定资产', '购建固定资产、无形资产和其他长期资产支付的现金', '添置物业、厂房及设备']);
+    const ocf = pickFromMap(c0?.items, ['经营业务现金净额', '经营活动现金流量净额'], [/经营.*现金.*净额/]);
+    const capexRaw = pickFromMap(c0?.items, ['购置物业厂房及设备', '购买固定资产', '购建固定资产、无形资产和其他长期资产支付的现金', '添置物业、厂房及设备'], [/(购置|添置|购买|购建).*(物业|厂房|固定资产|设备)/]);
     const capex = capexRaw !== null ? Math.abs(capexRaw) : null;
     const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
 
     return {
       ok: true, source: '东财港股F10财报',
       reportLabel: formatReportLabel(m0 || b0 || i0 || c0),
-      unit, isFinancial,
+      unit, isFinancial, hasFullBalance,
       totalAssets, totalLiab, totalEquity, parentEquity, debtRatio,
       monetaryFunds, cash, interestDebt, hasDebtDetail,
       goodwill, hasGoodwillField,
-      receivables, receivablesYoy: calcYoyPct(receivables, prevRece),
-      inventory, inventoryYoy: calcYoyPct(inventory, prevInv),
-      otherRece, otherReceYoy: calcYoyPct(otherRece, prevOtherRece),
-      prepayment, prepaymentYoy: calcYoyPct(prepayment, prevPrepay),
+      receivables, receivablesYoy, inventory, inventoryYoy,
+      otherRece, otherReceYoy, prepayment, prepaymentYoy,
       cip, prevCip, fixedAsset,
-      revenue, revenueYoy, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
+      revenue, revenueYoy, grossMargin, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
       interestExpense, interestIncome: null,
       netProfit, netProfitYoy, deductProfit: null, deductProfitYoy: null,
       ocf, capex, fcf, roic: FIN_NUM(m0?.ROIC), roe: FIN_NUM(m0?.ROE_AVG) ?? FIN_NUM(m0?.ROE_YEARLY)
     };
   }
 
-  // 3. US Stocks (Eastmoney US F10 Pivoted Statements + Main Indicators)
+  // 3. US Stocks (Eastmoney US F10 Pivoted Statements + Main Indicators, SECUCODE-first + SECURITY_CODE fallback)
   if (isUS) {
     const usCode = code.toUpperCase();
-    const flt = `(SECURITY_CODE="${usCode}")`;
-    const [mainRows, balRaw, incRaw, cfRaw] = await Promise.all([
-      fetchEmDatacenter('RPT_USF10_FN_GMAININDICATOR', flt, { pageSize: 6, source: 'SECURITIES', client: 'PC' }),
-      fetchEmDatacenter('RPT_USF10_FN_BALANCE', flt, { pageSize: 260, source: 'SECURITIES', client: 'PC' }),
-      fetchEmDatacenter('RPT_USF10_FN_INCOME', flt, { pageSize: 200, source: 'SECURITIES', client: 'PC' }),
-      fetchEmDatacenter('RPT_USSK_FN_CASHFLOW', flt, { pageSize: 200, source: 'SECURITIES', client: 'PC' })
+    const qidPrefix = String(cand.quoteId || '').split('.')[0];
+    let secucode = qidPrefix === '105' ? `${usCode}.O` : qidPrefix === '106' ? `${usCode}.N` : qidPrefix === '107' ? `${usCode}.A` : null;
+    if (!secucode) {
+      const infoRows = await fetchEmDatacenter('RPT_USF10_INFO_SECURITYINFO', `(SECURITY_CODE="${usCode}")`, { pageSize: 2, source: 'SECURITIES', client: 'PC' });
+      if (infoRows[0]?.SECUCODE) secucode = String(infoRows[0].SECUCODE);
+    }
+    const fltPrimary = secucode ? `(SECUCODE="${secucode}")` : `(SECURITY_CODE="${usCode}")`;
+    const fltBackup = secucode ? `(SECURITY_CODE="${usCode}")` : null;
+    const fetchUs = async (rpt, pageSize) => {
+      const r1 = await fetchEmDatacenter(rpt, fltPrimary, { pageSize, source: 'SECURITIES', client: 'PC' });
+      if (r1.length || !fltBackup) return r1;
+      return fetchEmDatacenter(rpt, fltBackup, { pageSize, source: 'SECURITIES', client: 'PC' });
+    };
+
+    const [mainGeneral, balRaw, incRaw, cfRaw] = await Promise.all([
+      fetchUs('RPT_USF10_FN_GMAININDICATOR', 8),
+      fetchUs('RPT_USF10_FN_BALANCE', 500),
+      fetchUs('RPT_USF10_FN_INCOME', 400),
+      fetchUs('RPT_USSK_FN_CASHFLOW', 400)
     ]);
+    let mainRows = mainGeneral;
+    if (!mainRows.length) {
+      const [mainIns, mainBank] = await Promise.all([
+        fetchUs('RPT_USF10_FN_IMAININDICATOR', 6),
+        fetchUs('RPT_USF10_FN_BMAININDICATOR', 6)
+      ]);
+      mainRows = mainIns.length ? mainIns : mainBank;
+    }
+
     const balList = pivotLongFinRows(balRaw, 'ITEM_NAME');
     const incList = pivotLongFinRows(incRaw, 'ITEM_NAME');
     const cfList = pivotLongFinRows(cfRaw, 'ITEM_NAME');
@@ -2426,50 +2585,58 @@ async function fetchEastmoneyFinancials(cand) {
     const b0 = balList[0] || null, bYoy = findSameSeasonPrior(balList, b0);
     const i0 = incList[0] || null, iYoy = findSameSeasonPrior(incList, i0);
     const c0 = cfList[0] || null;
-    const unit = normCurrencyUnit(m0?.CURRENCY || b0?.CURRENCY || i0?.CURRENCY, '美股');
-    const isFinancial = /银行|保险|金融|摩根|高盛|花旗|美银|伯克希尔|BANK|JPM|GS|BAC|BRK/i.test(`${cand.name || ''} ${usCode}`);
+    const unit = normCurrencyUnit(m0?.CURRENCY_ABBR || m0?.CURRENCY || b0?.CURRENCY || i0?.CURRENCY, '美股');
+    const isFinancial = /银行|保险|金融|摩根|高盛|花旗|美银|伯克希尔|BANK|JPM|GS|BAC|BRK/i.test(`${cand.name || ''} ${usCode}`) || String(m0?.ORGTYPE || '').includes('银行') || String(m0?.ORGTYPE || '').includes('保险');
+    const hasFullBalance = Boolean(b0 && b0.items.size > 10);
 
     const totalAssets = pickFromMap(b0?.items, ['总资产', '资产总计']);
     const totalLiab = pickFromMap(b0?.items, ['总负债', '负债合计']);
     const totalEquity = pickFromMap(b0?.items, ['股东权益合计', '归属于母公司股东权益', '总权益']);
-    const parentEquity = pickFromMap(b0?.items, ['归属于母公司股东权益', '股东权益合计']) ?? totalEquity;
-    const debtRatio = FIN_NUM(m0?.DEBT_ASSET_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
+    const parentEquity = pickFromMap(b0?.items, ['归属于母公司股东权益', '股东权益合计', '普通股股东权益合计']) ?? totalEquity;
+    const debtRatio = FIN_NUM(m0?.DEBT_ASSET_RATIO) ?? FIN_NUM(m0?.DEBT_RATIO) ?? (totalAssets && totalLiab !== null ? (totalLiab / totalAssets) * 100 : null);
 
-    const monetaryFunds = pickFromMap(b0?.items, ['现金及现金等价物', '现金及等价物']);
-    const shortInv = pickFromMap(b0?.items, ['短期投资', '有价证券']) ?? 0;
+    const monetaryFunds = pickFromMap(b0?.items, ['现金及现金等价物', '现金及等价物', '现金、现金等价物及受限制现金'], [/现金及.*等价物/]);
+    const shortInv = pickFromMap(b0?.items, ['短期投资', '有价证券', '交易性金融资产', '短期投资及有价证券'], [/短期投资|有价证券/]) ?? 0;
     const cash = monetaryFunds !== null ? monetaryFunds + Math.max(0, shortInv) : null;
     const debtSum = sumFromMap(b0?.items, [
-      ['短期债务', '短期借款'], ['一年内到期的长期债务', '短期债务及长期债务的流动部分'], ['长期债务', '长期借款', '应付债券'], ['资本租赁债务', '长期经营租赁负债']
+      { keys: ['短期债务', '短期借款'], re: [/^短期(债务|借款)/] },
+      { keys: ['一年内到期的长期债务', '短期债务及长期债务的流动部分', '长期债务的流动部分'], re: [/一年内到期|长期债务.*流动/] },
+      { keys: ['长期债务', '长期借款', '长期债务(非流动)', '应付债券', '长期应付票据'], re: [/^长期(债务|借款)|应付债券/] },
+      { keys: ['资本租赁债务', '长期经营租赁负债', '融资租赁负债'], re: [/(资本|经营|融资)租赁负债/] }
     ]);
-    const hasDebtDetail = Boolean(b0 && b0.items.size > 10);
+    const hasDebtDetail = hasFullBalance;
     const interestDebt = debtSum.sum;
 
     const gwVal = pickFromMap(b0?.items, ['商誉']);
-    const hasGoodwillField = Boolean(b0 && b0.items.size > 10);
+    const hasGoodwillField = hasFullBalance;
     const goodwill = gwVal ?? 0;
 
-    const receivables = pickFromMap(b0?.items, ['应收账款', '应收账款(净额)']);
-    const prevRece = pickFromMap(bYoy?.items, ['应收账款', '应收账款(净额)']);
+    const receivables = pickFromMap(b0?.items, ['应收账款', '应收账款(净额)', '应收账款净额'], [/^应收账款/]);
+    const prevRece = pickFromMap(bYoy?.items, ['应收账款', '应收账款(净额)', '应收账款净额'], [/^应收账款/]);
+    const receivablesYoy = pickFromMap(b0?.yoy, ['应收账款', '应收账款(净额)', '应收账款净额'], [/^应收账款/]) ?? calcYoyPct(receivables, prevRece);
     const inventory = pickFromMap(b0?.items, ['存货']);
     const prevInv = pickFromMap(bYoy?.items, ['存货']);
+    const inventoryYoy = pickFromMap(b0?.yoy, ['存货']) ?? calcYoyPct(inventory, prevInv);
     const otherRece = pickFromMap(b0?.items, ['其他应收款']);
     const prevOtherRece = pickFromMap(bYoy?.items, ['其他应收款']);
-    const prepayment = pickFromMap(b0?.items, ['预付款项', '预付费用', '预付费用及其他流动资产']);
-    const prevPrepay = pickFromMap(bYoy?.items, ['预付款项', '预付费用', '预付费用及其他流动资产']);
+    const otherReceYoy = pickFromMap(b0?.yoy, ['其他应收款']) ?? calcYoyPct(otherRece, prevOtherRece);
+    const prepayment = pickFromMap(b0?.items, ['预付款项', '预付费用', '预付费用及其他流动资产'], [/^预付/]);
+    const prevPrepay = pickFromMap(bYoy?.items, ['预付款项', '预付费用', '预付费用及其他流动资产'], [/^预付/]);
+    const prepaymentYoy = pickFromMap(b0?.yoy, ['预付款项', '预付费用', '预付费用及其他流动资产'], [/^预付/]) ?? calcYoyPct(prepayment, prevPrepay);
     const cip = pickFromMap(b0?.items, ['在建工程']);
     const prevCip = pickFromMap(bYoy?.items, ['在建工程']);
-    const fixedAsset = pickFromMap(b0?.items, ['物业、厂房及设备', '物业、厂房及设备(净额)', '固定资产']);
+    const fixedAsset = pickFromMap(b0?.items, ['物业、厂房及设备', '物业、厂房及设备(净额)', '固定资产', '固定资产净额'], [/物业.*厂房.*设备|固定资产/]);
 
-    const revenue = pickFromMap(i0?.items, ['营业收入', '主营收入']) ?? FIN_NUM(m0?.OPERATE_INCOME);
-    const prevRevenue = pickFromMap(iYoy?.items, ['营业收入', '主营收入']);
-    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? calcYoyPct(revenue, prevRevenue);
+    const revenue = pickFromMap(i0?.items, ['营业收入', '主营收入', '总营收']) ?? FIN_NUM(m0?.OPERATE_INCOME) ?? FIN_NUM(m0?.TOTAL_INCOME);
+    const prevRevenue = pickFromMap(iYoy?.items, ['营业收入', '主营收入', '总营收']);
+    const revenueYoy = FIN_NUM(m0?.OPERATE_INCOME_YOY) ?? FIN_NUM(m0?.TOTAL_INCOME_YOY) ?? pickFromMap(i0?.yoy, ['营业收入', '主营收入']) ?? calcYoyPct(revenue, prevRevenue);
 
-    const sExp = pickFromMap(i0?.items, ['营销费用', '销售费用', '销售、一般及行政费用']);
-    const aExp = pickFromMap(i0?.items, ['管理费用', '一般及行政费用']);
-    const rExp = pickFromMap(i0?.items, ['研发费用']);
-    const psExp = pickFromMap(iYoy?.items, ['营销费用', '销售费用', '销售、一般及行政费用']);
-    const paExp = pickFromMap(iYoy?.items, ['管理费用', '一般及行政费用']);
-    const prExp = pickFromMap(iYoy?.items, ['研发费用']);
+    const sExp = pickFromMap(i0?.items, ['销售、一般及行政费用', '营销费用', '销售费用'], [/销售.*行政|营销费用|销售费用/]);
+    const aExp = /销售、一般及行政/.test([...(i0?.items?.keys() || [])].find(k => k === '销售、一般及行政费用') || '') ? null : pickFromMap(i0?.items, ['管理费用', '一般及行政费用'], [/管理费用|一般及行政/]);
+    const rExp = pickFromMap(i0?.items, ['研发费用', '研究与开发费用'], [/研发|研究与开发/]);
+    const psExp = pickFromMap(iYoy?.items, ['销售、一般及行政费用', '营销费用', '销售费用'], [/销售.*行政|营销费用|销售费用/]);
+    const paExp = /销售、一般及行政/.test([...(iYoy?.items?.keys() || [])].find(k => k === '销售、一般及行政费用') || '') ? null : pickFromMap(iYoy?.items, ['管理费用', '一般及行政费用'], [/管理费用|一般及行政/]);
+    const prExp = pickFromMap(iYoy?.items, ['研发费用', '研究与开发费用'], [/研发|研究与开发/]);
     const hasOpEx = revenue > 0 && (sExp !== null || aExp !== null || rExp !== null);
     const opExRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0) + Math.abs(rExp || 0)) / revenue) * 100 : null;
     const sgaRatio = hasOpEx ? ((Math.abs(sExp || 0) + Math.abs(aExp || 0)) / revenue) * 100 : null;
@@ -2479,31 +2646,35 @@ async function fetchEastmoneyFinancials(cand) {
     const prevSgaRatio = hasPrevOpEx ? ((Math.abs(psExp || 0) + Math.abs(paExp || 0)) / prevRevenue) * 100 : null;
 
     const interestExpense = Math.abs(pickFromMap(i0?.items, ['利息支出', '财务费用']) ?? 0) || null;
+    const interestIncome = Math.abs(pickFromMap(i0?.items, ['利息收入']) ?? 0) || null;
     const netProfit = pickFromMap(i0?.items, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']) ?? FIN_NUM(m0?.PARENT_HOLDER_NETPROFIT);
     const prevNetProfit = pickFromMap(iYoy?.items, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']);
-    const netProfitYoy = FIN_NUM(m0?.PARENT_HOLDER_NETPROFIT_YOY) ?? calcYoyPct(netProfit, prevNetProfit);
+    const netProfitYoy = FIN_NUM(m0?.PARENT_HOLDER_NETPROFIT_YOY) ?? pickFromMap(i0?.yoy, ['归属于母公司股东净利润', '归属于普通股股东净利润', '净利润']) ?? calcYoyPct(netProfit, prevNetProfit);
+    const grossMargin = FIN_NUM(m0?.GROSS_PROFIT_RATIO);
 
-    const ocf = pickFromMap(c0?.items, ['经营活动产生的现金流量净额']);
-    const capexRaw = pickFromMap(c0?.items, ['购买固定资产', '资本支出', '购建固定资产、无形资产和其他长期资产支付的现金', '物业、厂房及设备购置']);
+    const ocf = pickFromMap(c0?.items, ['经营活动产生的现金流量净额', '经营活动现金流量净额'], [/经营活动.*现金.*净额/]);
+    const capexRaw = pickFromMap(c0?.items, [
+      '购买固定资产', '资本支出', '购建固定资产、无形资产和其他长期资产支付的现金', '物业、厂房及设备购置', '购买物业、厂房及设备', '资本性支出'
+    ], [/(购买|购置|购建).*(固定资产|物业|厂房|设备)|资本(性)?支出/]);
     const capex = capexRaw !== null ? Math.abs(capexRaw) : null;
     const fcf = (ocf !== null && capex !== null) ? (ocf - capex) : null;
 
     return {
       ok: true, source: '东财美股F10财报',
       reportLabel: formatReportLabel(m0 || b0 || i0 || c0),
-      unit, isFinancial,
+      unit, isFinancial, hasFullBalance,
       totalAssets, totalLiab, totalEquity, parentEquity, debtRatio,
       monetaryFunds, cash, interestDebt, hasDebtDetail,
       goodwill, hasGoodwillField,
-      receivables, receivablesYoy: calcYoyPct(receivables, prevRece),
-      inventory, inventoryYoy: calcYoyPct(inventory, prevInv),
-      otherRece, otherReceYoy: calcYoyPct(otherRece, prevOtherRece),
-      prepayment, prepaymentYoy: calcYoyPct(prepayment, prevPrepay),
+      receivables, receivablesYoy, inventory, inventoryYoy,
+      otherRece, otherReceYoy, prepayment, prepaymentYoy,
       cip, prevCip, fixedAsset,
-      revenue, revenueYoy, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
-      interestExpense, interestIncome: null,
+      revenue, revenueYoy, grossMargin, opExRatio, prevOpExRatio, sgaRatio, prevSgaRatio, rdRatio,
+      interestExpense, interestIncome,
       netProfit, netProfitYoy, deductProfit: null, deductProfitYoy: null,
-      ocf, capex, fcf, roic: FIN_NUM(m0?.ROIC), roe: FIN_NUM(m0?.ROE_AVG)
+      ocf, capex, fcf,
+      roic: FIN_NUM(m0?.ROIC),
+      roe: FIN_NUM(m0?.ROE_AVG) ?? FIN_NUM(m0?.ROE_YEARLY) ?? FIN_NUM(m0?.ROE)
     };
   }
 
@@ -2535,14 +2706,20 @@ async function fetchEastmoneyFull(cand) {
   }
   const cap = safeNum(d.f117) ? Math.round(d.f117/1e8) : (safeNum(d.f116) ? Math.round(d.f116/1e8) : null);
   const fin = finRes || null;
+  // Eastmoney push2 returns placeholder 0.0 for f184/f185/f186/f188 on many US/foreign stocks; treat simultaneous zeros as null!
+  const isOverseas = !/^(沪A|深A|创业板|科创板|北A|A)/.test(cand.market || '');
+  const qDebt = safeNum(d.f188), qGm = safeNum(d.f186), qRevYoy = safeNum(d.f184), qNetYoy = safeNum(d.f185);
+  const fakeZeros = isOverseas && (qDebt === 0 && qGm === 0);
+  const cleanQ = (v) => (fakeZeros && v === 0 ? null : v);
+  // For US/HK stocks, prefer authoritative F10 filing ratios over lagging push2 quote snapshot
   return {
     name: d.f58 || cand.name, code: d.f57 || cand.code, market: cand.market, quoteId: cand.quoteId, price, chg: safeNum(d.f170), hs: safeNum(d.f168), lb: safeNum(d.f50),
     cap, pe: safeNum(d.f162), pb: safeNum(d.f167),
-    roe: safeNum(d.f173) ?? fin?.roe ?? null,
-    revYoy: safeNum(d.f184) ?? fin?.revenueYoy ?? null,
-    netYoy: safeNum(d.f185) ?? fin?.netProfitYoy ?? null,
-    grossMargin: safeNum(d.f186),
-    debtRatio: safeNum(d.f188) ?? fin?.debtRatio ?? null,
+    roe: (isOverseas ? (fin?.roe ?? safeNum(d.f173)) : (safeNum(d.f173) ?? fin?.roe)) ?? null,
+    revYoy: (isOverseas ? (fin?.revenueYoy ?? cleanQ(qRevYoy)) : (cleanQ(qRevYoy) ?? fin?.revenueYoy)) ?? null,
+    netYoy: (isOverseas ? (fin?.netProfitYoy ?? cleanQ(qNetYoy)) : (cleanQ(qNetYoy) ?? fin?.netProfitYoy)) ?? null,
+    grossMargin: (isOverseas ? (fin?.grossMargin ?? cleanQ(qGm)) : (cleanQ(qGm) ?? fin?.grossMargin)) ?? null,
+    debtRatio: (isOverseas ? (fin?.debtRatio ?? cleanQ(qDebt)) : (cleanQ(qDebt) ?? fin?.debtRatio)) ?? null,
     tech, fin,
     text: `${d.f58||cand.name}(${d.f57||cand.code}) 现价 ${price} (${safeNum(d.f170)!==null?(d.f170>=0?'+':'')+d.f170+'%':'--'})`
   };
@@ -2895,6 +3072,8 @@ function autoAuditStock(res) {
         ? `其他应收(${fmtFinAmt(orAmt, unit)}) + 预付款(${fmtFinAmt(ppAmt, unit)}) 占总资产 ${comboPct.toFixed(1)}%${orSurge ? `，且其他应收暴增 ${fmtPctSign(fin.otherReceYoy)}` : ''}${ppSurge ? `，且预付款暴增 ${fmtPctSign(fin.prepaymentYoy)}` : ''}——警惕大股东占资或资金体外循环！`
         : `其他应收 ${fmtFinAmt(orAmt, unit)}、预付款 ${fmtFinAmt(ppAmt, unit)}，合计占总资产 ${comboPct.toFixed(1)}%，未见异常暴增。`
     });
+  } else if (fin?.hasFullBalance) {
+    frauds.push({ checked: false, badge: '✅ 正常', badgeCls: 'badge-green', status: 'safe', reason: '最新完整资产负债表未单列大额其他应收款或预付款（金额极小或归入常规流动资产），无异常占资迹象。' });
   } else {
     frauds.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '财报未单列其他应收款/预付款项，可点 F10 复核。' });
   }
@@ -2916,8 +3095,12 @@ function autoAuditStock(res) {
       status: trig ? 'red' : 'safe',
       reason: trig
         ? `在建工程达 ${fmtFinAmt(cipAmt, unit)}（占总资产 ${cipToA.toFixed(1)}%、相当于固定资产的 ${Math.min(999, Math.round(cipToFa))}%）${fin.prevCip ? `，相比去年同期(${fmtFinAmt(fin.prevCip, unit)})仍高位未转固` : ''}，警惕拖延折旧虚增利润！`
-        : `在建工程 ${fmtFinAmt(cipAmt, unit)}（占总资产 ${cipToA.toFixed(1)}%），固定资产 ${fmtFinAmt(faAmt, unit)}，未见长期挂账不转固异常。`
+        : fin.cip === null
+          ? `物业/固定资产 ${fmtFinAmt(faAmt, unit)}，财报未单列大额在建工程（无重大长期挂账未转固项目）。`
+          : `在建工程 ${fmtFinAmt(cipAmt, unit)}（占总资产 ${cipToA.toFixed(1)}%），固定资产 ${fmtFinAmt(faAmt, unit)}，未见长期挂账不转固异常。`
     });
+  } else if (fin?.hasFullBalance) {
+    frauds.push({ checked: false, badge: '✅ 正常', badgeCls: 'badge-green', status: 'safe', reason: '最新资产负债表未单列在建工程科目（海外轻资产科技公司常见），无拖延折旧风险。' });
   } else {
     frauds.push({ checked: false, badge: 'ℹ️ 未披露', badgeCls: 'badge-muted', status: 'info', reason: '财报未单列在建工程科目（海外轻资产科技股常见），可点 F10 复核。' });
   }
@@ -2943,7 +3126,7 @@ function buildF10Url(res) {
     return `https://emweb.securities.eastmoney.com/pc_hsf10/pages/index.html?type=web&code=${pfx}${res.code}#/cwfx`;
   }
   if (res.market === '港股') return `https://emweb.securities.eastmoney.com/PC_HKF10/pages/home/index.html?code=${res.code.padStart(5,'0')}&type=web#/cwfx`;
-  if (res.market === '美股') return `https://quote.eastmoney.com/us/${encodeURIComponent(res.code)}.html`;
+  if (res.market === '美股') return `https://emweb.eastmoney.com/PC_USF10/pages/index.html?code=${encodeURIComponent(res.code)}&type=web&color=w#/cwfx`;
   return null;
 }
 
@@ -3035,18 +3218,32 @@ async function lookupLiveTicker(raw, specificCand = null) {
 
   let cands = specificCand ? [specificCand] : [], netErr = false;
   if (!specificCand) {
+    const hot = HOT_STOCK_ALIAS[q] || HOT_STOCK_ALIAS[u] || null;
     try { cands = await searchEastmoney(q); } catch { netErr = true; }
     if (!cands.length) { try { cands = await searchTencent(q); netErr = false; } catch { netErr = true; } }
+    if (hot) {
+      cands = [hot, ...cands.filter(c => c.quoteId !== hot.quoteId && !(c.code === hot.code && c.market === hot.market))];
+      netErr = false;
+    }
   }
   if (!cands.length) throw new Error(netErr ? 'NETWORK' : 'NOT_FOUND');
 
   const pick = cands[0];
   let detail = null;
   if (pick.quoteId) try { detail = await fetchEastmoneyFull(pick); } catch {}
+  if (!detail && pick.market === '美股' && pick.code) {
+    // Try alternate US exchange prefix (NASDAQ 105 / NYSE 106 / AMEX 107) if initial prefix missed
+    for (const pfx of ['105', '106', '107']) {
+      const altQid = `${pfx}.${pick.code.toUpperCase()}`;
+      if (altQid === pick.quoteId) continue;
+      try { detail = await fetchEastmoneyFull({ ...pick, quoteId: altQid }); if (detail) break; } catch {}
+    }
+  }
   if (!detail && pick.txSym) try { detail = await fetchTencentQuote(pick.txSym, pick); } catch {}
+  if (!detail && pick.market === '美股' && pick.code) try { detail = await fetchTencentQuote(`us${pick.code.toUpperCase()}`, pick); } catch {}
   if (!detail && /^\d{6}$/.test(pick.code||'')) try { detail = await fetchTencentQuote((pick.code.startsWith('6')?'sh':'sz')+pick.code, pick); } catch {}
   if (!detail) throw new Error('QUOTE_ERR');
-  detail.candidates = cands.slice(0, 5);
+  detail.candidates = cands.slice(0, 6);
   detail.audit = autoAuditStock(detail);
   return detail;
 }
