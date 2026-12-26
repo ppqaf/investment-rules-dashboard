@@ -1,7 +1,7 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-25T17:18:39Z",
-    "updatedAtCst": "2026-12-26 01:18 CST",
+    "updatedAtUtc": "2026-12-26T06:24:50Z",
+    "updatedAtCst": "2026-12-26 14:24 CST",
     "generator": "scripts/update_data.py",
     "successSources": 6,
     "totalSources": 6
@@ -46,23 +46,23 @@
     "dowTheory": "neutral",
     "vix": 14.8,
     "ndxDay": 0.63,
-    "btc": 49381,
-    "btcDd": -54.3,
-    "eth": 1568,
-    "btcd": 54.5,
+    "btc": 48936,
+    "btcDd": -54.7,
+    "eth": 1559,
+    "btcd": 55.2,
     "cryptoFng": 15,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot",
     "cnVolStatus": "closed",
     "cnVolEst": 1.23,
-    "cnVolNote": "沪深两市全天收盘（更新于 12-26 01:18）"
+    "cnVolNote": "沪深两市全天收盘（更新于 12-26 14:24）"
   },
   "sources": [
     {
       "name": "东方财富 (沪深全市场成交/港指)",
       "status": "ok",
-      "detail": "上证 3558 · 沪深两市 1.23万亿（沪深两市全天收盘（更新于 12-26 01:18））· 恒指 22,697"
+      "detail": "上证 3558 · 沪深两市 1.23万亿（沪深两市全天收盘（更新于 12-26 14:24））· 恒指 22,697"
     },
     {
       "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
@@ -77,7 +77,7 @@
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
       "status": "ok",
-      "detail": "BTC $49,381 · BTC.D 54.5% · 费率 0.010%"
+      "detail": "BTC $48,936 · BTC.D 55.2% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
