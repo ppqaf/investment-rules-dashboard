@@ -1,7 +1,7 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-29T18:12:36Z",
-    "updatedAtCst": "2026-12-30 02:12 CST",
+    "updatedAtUtc": "2026-12-30T06:57:43Z",
+    "updatedAtCst": "2026-12-30 14:57 CST",
     "generator": "scripts/update_data.py",
     "successSources": 6,
     "totalSources": 6
@@ -15,8 +15,8 @@
     "fedCycle": "hiking",
     "us10y": 5.07,
     "hyOas": 358,
-    "gold": 3562,
-    "oil": 79.3,
+    "gold": 3578,
+    "oil": 78.2,
     "goldStock": "normal",
     "yieldCurve": "normal",
     "recession": "no",
@@ -24,65 +24,65 @@
     "usdcny": 6.67,
     "month": 12,
     "megaIpo": "no",
-    "sh": 3562,
-    "cnVol": 1.16,
-    "cn10y": 1.54,
+    "sh": 3584,
+    "cnVol": 1.24,
+    "cn10y": 1.55,
     "cnPattern": "range",
     "cnTarget": "dividend",
-    "hsi": 22496,
-    "hstech": 3513,
+    "hsi": 22713,
+    "hstech": 3530,
     "hkDiv": 7.2,
     "hkTaxType": "hshare",
     "aDiv": 5.5,
     "hkTarget": "dividend",
-    "spx": 7391,
-    "spxDd": -5.5,
-    "ndx": 24961,
-    "ndxDd": -1.3,
+    "spx": 7393,
+    "spxDd": -5.4,
+    "ndx": 24936,
+    "ndxDd": -1.4,
     "spxPe": 21.5,
     "cape": 40.5,
     "buffett": 216,
-    "gsPanic": 1.7,
+    "gsPanic": 1.8,
     "dowTheory": "neutral",
-    "vix": 15.4,
-    "ndxDay": -0.51,
-    "btc": 48066,
-    "btcDd": -55.5,
-    "eth": 1534,
-    "btcd": 54.2,
-    "cryptoFng": 12,
+    "vix": 15.6,
+    "ndxDay": -0.61,
+    "btc": 48637,
+    "btcDd": -55.0,
+    "eth": 1571,
+    "btcd": 54.3,
+    "cryptoFng": 10,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot",
-    "cnVolStatus": "closed",
-    "cnVolEst": 1.16,
-    "cnVolNote": "沪深两市全天收盘（更新于 12-30 02:12）"
+    "cnVolStatus": "intraday",
+    "cnVolEst": 1.26,
+    "cnVolNote": "盘中截至 14:57 累计（推算全天约 1.26万亿）"
   },
   "sources": [
     {
       "name": "东方财富 (沪深全市场成交/港指)",
       "status": "ok",
-      "detail": "上证 3562 · 沪深两市 1.16万亿（沪深两市全天收盘（更新于 12-30 02:12））· 恒指 22,496"
+      "detail": "上证 3584 · 沪深两市 1.24万亿（盘中截至 14:57 累计（推算全天约 1.26万亿））· 恒指 22,713"
     },
     {
       "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
       "status": "ok",
-      "detail": "SPX 7391 · 美债10Y 5.07% · 黄金 $3562 · 中债10Y 1.54%"
+      "detail": "SPX 7393 · 美债10Y 5.07% · 黄金 $3578 · 中债10Y 1.55%"
     },
     {
       "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
       "status": "ok",
-      "detail": "VIX 15.4"
+      "detail": "VIX 15.6"
     },
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
       "status": "ok",
-      "detail": "BTC $48,066 · BTC.D 54.2% · 费率 0.010%"
+      "detail": "BTC $48,637 · BTC.D 54.3% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
       "status": "ok",
-      "detail": "指数 = 12 / 100"
+      "detail": "指数 = 10 / 100"
     },
     {
       "name": "Frankfurter (外汇官方参考汇率)",
