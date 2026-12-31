@@ -1,7 +1,7 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-30T17:52:24Z",
-    "updatedAtCst": "2026-12-31 01:52 CST",
+    "updatedAtUtc": "2026-12-31T07:00:00Z",
+    "updatedAtCst": "2026-12-31 15:00 CST",
     "generator": "scripts/update_data.py",
     "successSources": 6,
     "totalSources": 6
@@ -13,76 +13,76 @@
   },
   "market": {
     "fedCycle": "hiking",
-    "us10y": 5.06,
+    "us10y": 5.08,
     "hyOas": 358,
-    "gold": 3527,
-    "oil": 76.8,
-    "goldStock": "normal",
+    "gold": 3582,
+    "oil": 79.7,
+    "goldStock": "gold_defies_rates",
     "yieldCurve": "normal",
     "recession": "no",
     "usdjpy": 162.5,
     "usdcny": 6.66,
     "month": 12,
     "megaIpo": "no",
-    "sh": 3584,
-    "cnVol": 1.25,
-    "cn10y": 1.55,
+    "sh": 3611,
+    "cnVol": 1.3,
+    "cn10y": 1.57,
     "cnPattern": "range",
     "cnTarget": "dividend",
-    "hsi": 22724,
-    "hstech": 3525,
+    "hsi": 22773,
+    "hstech": 3529,
     "hkDiv": 7.2,
     "hkTaxType": "hshare",
     "aDiv": 5.5,
     "hkTarget": "dividend",
-    "spx": 7328,
-    "spxDd": -6.3,
-    "ndx": 24687,
-    "ndxDd": -2.4,
+    "spx": 7331,
+    "spxDd": -6.2,
+    "ndx": 24730,
+    "ndxDd": -2.3,
     "spxPe": 21.5,
     "cape": 40.5,
     "buffett": 216,
-    "gsPanic": 1.8,
+    "gsPanic": 2.2,
     "dowTheory": "neutral",
-    "vix": 15.6,
-    "ndxDay": -1.0,
-    "btc": 48535,
-    "btcDd": -55.1,
-    "eth": 1563,
-    "btcd": 54.3,
-    "cryptoFng": 10,
+    "vix": 16.8,
+    "ndxDay": -0.83,
+    "btc": 50962,
+    "btcDd": -52.8,
+    "eth": 1642,
+    "btcd": 54.9,
+    "cryptoFng": 19,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot",
     "cnVolStatus": "closed",
-    "cnVolEst": 1.25,
-    "cnVolNote": "沪深两市全天收盘（更新于 12-31 01:52）"
+    "cnVolEst": 1.3,
+    "cnVolNote": "沪深两市全天收盘（更新于 12-31 15:00）"
   },
   "sources": [
     {
       "name": "东方财富 (沪深全市场成交/港指)",
       "status": "ok",
-      "detail": "上证 3584 · 沪深两市 1.25万亿（沪深两市全天收盘（更新于 12-31 01:52））· 恒指 22,724"
+      "detail": "上证 3611 · 沪深两市 1.3万亿（沪深两市全天收盘（更新于 12-31 15:00））· 恒指 22,773"
     },
     {
       "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
       "status": "ok",
-      "detail": "SPX 7328 · 美债10Y 5.06% · 黄金 $3527 · 中债10Y 1.55%"
+      "detail": "SPX 7331 · 美债10Y 5.08% · 黄金 $3582 · 中债10Y 1.57%"
     },
     {
       "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
       "status": "ok",
-      "detail": "VIX 15.6"
+      "detail": "VIX 16.8"
     },
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
       "status": "ok",
-      "detail": "BTC $48,535 · BTC.D 54.3% · 费率 0.010%"
+      "detail": "BTC $50,962 · BTC.D 54.9% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
       "status": "ok",
-      "detail": "指数 = 10 / 100"
+      "detail": "指数 = 19 / 100"
     },
     {
       "name": "Frankfurter (外汇官方参考汇率)",
