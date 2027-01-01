@@ -1,7 +1,7 @@
 {
   "meta": {
-    "updatedAtUtc": "2026-12-31T17:59:47Z",
-    "updatedAtCst": "2027-01-01 01:59 CST",
+    "updatedAtUtc": "2027-01-01T07:25:58Z",
+    "updatedAtCst": "2027-01-01 15:25 CST",
     "generator": "scripts/update_data.py",
     "successSources": 6,
     "totalSources": 6
@@ -13,10 +13,10 @@
   },
   "market": {
     "fedCycle": "hiking",
-    "us10y": 5.2,
+    "us10y": 5.19,
     "hyOas": 358,
-    "gold": 3584,
-    "oil": 81.0,
+    "gold": 3589,
+    "oil": 80.6,
     "goldStock": "gold_defies_rates",
     "yieldCurve": "normal",
     "recession": "no",
@@ -35,49 +35,49 @@
     "hkTaxType": "hshare",
     "aDiv": 5.5,
     "hkTarget": "dividend",
-    "spx": 7235,
-    "spxDd": -7.5,
-    "ndx": 24351,
-    "ndxDd": -3.8,
+    "spx": 7266,
+    "spxDd": -7.1,
+    "ndx": 24493,
+    "ndxDd": -3.2,
     "spxPe": 21.5,
     "cape": 40.5,
     "buffett": 216,
-    "gsPanic": 2.2,
+    "gsPanic": 2.6,
     "dowTheory": "neutral",
-    "vix": 16.8,
-    "ndxDay": -1.53,
-    "btc": 49031,
-    "btcDd": -54.6,
-    "eth": 1579,
-    "btcd": 54.5,
+    "vix": 17.7,
+    "ndxDay": -0.96,
+    "btc": 49284,
+    "btcDd": -54.4,
+    "eth": 1597,
+    "btcd": 54.4,
     "cryptoFng": 19,
     "funding": 0.01,
     "btcLead": "sync",
     "cryptoLev": "spot",
     "cnVolStatus": "closed",
     "cnVolEst": 1.31,
-    "cnVolNote": "沪深两市全天收盘（更新于 01-01 01:59）"
+    "cnVolNote": "沪深两市全天收盘（更新于 01-01 15:25）"
   },
   "sources": [
     {
       "name": "东方财富 (沪深全市场成交/港指)",
       "status": "ok",
-      "detail": "上证 3611 · 沪深两市 1.31万亿（沪深两市全天收盘（更新于 01-01 01:59））· 恒指 22,773"
+      "detail": "上证 3611 · 沪深两市 1.31万亿（沪深两市全天收盘（更新于 01-01 15:25））· 恒指 22,773"
     },
     {
       "name": "全球指数与美债金油 (SPX/NDX/10Y/黄金)",
       "status": "ok",
-      "detail": "SPX 7235 · 美债10Y 5.2% · 黄金 $3584 · 中债10Y 1.57%"
+      "detail": "SPX 7266 · 美债10Y 5.19% · 黄金 $3589 · 中债10Y 1.57%"
     },
     {
       "name": "CBOE VIX / 道氏 ^DJT / 信用利差",
       "status": "ok",
-      "detail": "VIX 16.8"
+      "detail": "VIX 17.7"
     },
     {
       "name": "CoinGecko / Binance (BTC/ETH/费率)",
       "status": "ok",
-      "detail": "BTC $49,031 · BTC.D 54.5% · 费率 0.010%"
+      "detail": "BTC $49,284 · BTC.D 54.4% · 费率 0.010%"
     },
     {
       "name": "Alternative.me (加密恐慌贪婪)",
